@@ -2,9 +2,6 @@
 	"geode": "5.11.2",
 	"gd": {
 		"ios": "2.2081",
-		"win": "2.2081",
-		"android": "2.2081",
-		"mac": "2.2081"
 	},
 	"id": "esila.multiplayer",
 	"name": "MultiplayerGD",
