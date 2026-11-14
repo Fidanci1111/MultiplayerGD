@@ -1,26 +1,22 @@
 name: Build Mod for iOS
-
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - "**"
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     name: Build iOS
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v7
-
+      - uses: actions/checkout@v4
       - name: Build the mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: iOS
-
+          target: ios
       - name: Upload mod artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
-          name: iOS-Mod
+          name: MultiplayerGD-ios
           path: ${{ steps.build.outputs.build-output }}
