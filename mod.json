@@ -1,5 +1,5 @@
 {
-	"geode": "5.6.1",
+	"geode": "5.11.2",
 	"gd": {
 		"ios": "2.2081",
 		"win": "2.2081",
@@ -10,5 +10,5 @@
 	"name": "MultiplayerGD",
 	"version": "1.0.0",
 	"developer": "esila",
-	"description": "A multiplayer mod With Trails for Geometry Dash"
+	"description": "Custom multiplayer mod for Geometry Dash"
 }
