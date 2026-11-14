@@ -1,11 +1,11 @@
 {
 	"geode": "5.11.2",
 	"gd": {
-		"ios": "2.2081",
+		"ios": "2.2081"
 	},
 	"id": "esila.multiplayer",
 	"name": "MultiplayerGD",
 	"version": "1.0.0",
 	"developer": "esila",
-	"description": "Custom multiplayer mod for Geometry Dash"
+	"description": "A Multiplayer with Trails for Geometry Dash"
 }
