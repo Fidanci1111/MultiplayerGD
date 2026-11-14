@@ -1,17 +1,14 @@
 {
 	"geode": "5.2.0",
 	"gd": {
+		"ios": "2.2081",
 		"win": "2.2081",
 		"android": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2081"
+		"mac": "2.2081"
 	},
 	"id": "esila.multiplayer",
-	"name": "Multiplayer",
-	"version": "v1.10",
-	"developer": "Esila",
-	"description": "A multiplayer with trails",
-	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
-	}
+	"name": "MultiplayerGD",
+	"version": "1.0.0",
+	"developer": "esila",
+	"description": "A multiplayer mod With Trails for Geometry Dash"
 }
