@@ -1,4 +1,4 @@
-name: Build Geode Mod for iOS
+name: Build Mod for iOS
 
 on:
   workflow_dispatch:
