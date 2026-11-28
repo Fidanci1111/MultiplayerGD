@@ -16,7 +16,7 @@
     },
     "resources": {
         "sprites": [
-            "resources/my-icon.png"
+            "resources/MainMenuButton.jpg"
         ]
     }
 }
