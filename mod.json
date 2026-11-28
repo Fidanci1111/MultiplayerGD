@@ -8,7 +8,6 @@
 	"version": "1.0.0",
 	"developer": "esila",
 	"description": "A Multiplayer with Trails for Geometry Dash"
-},
     "dependencies": {
         "geode.node-ids": ">=1.24.0"
     },
@@ -17,3 +16,4 @@
             "resources/MainMenuButton.jpg"
         ]
     }
+}
