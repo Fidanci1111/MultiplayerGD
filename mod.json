@@ -5,7 +5,7 @@
 	},
 	"id": "esila.multiplayer",
 	"name": "MultiplayerGD",
-	"version": "1.0.0",
+	"version": "1.10",
 	"developer": "esila",
 	"description": "A Multiplayer with Trails for Geometry Dash"
     "dependencies": {
