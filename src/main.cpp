@@ -1,60 +1,45 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <Geode/ui/Popup.hpp>
 
 using namespace geode::prelude;
 
-class MultiplayerLayer : public CCLayer {
+class MultiplayerPopup : public geode::Popup<> {
 protected:
-    bool init() override {
-        if (!CCLayer::init()) {
-            return false;
-        }
+    bool setup() override {
+        auto winSize = m_mainLayer->getContentSize();
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        // Hide default brown popup box so your custom cyan-to-purple background shows cleanly
+        m_bgSprite->setVisible(false);
 
-        // Load your background (with the globe & swords already on it)
+        // Load your background (with the globe & swords on it) to fill the screen
+        auto fullSize = CCDirector::sharedDirector()->getWinSize();
         auto bg = CCSprite::create("GDMenu/MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
-            bg->setScaleX(winSize.width / bg->getContentSize().width);
-            bg->setScaleY(winSize.height / bg->getContentSize().height);
-            this->addChild(bg, -1);
+            bg->setScaleX(fullSize.width / bg->getContentSize().width);
+            bg->setScaleY(fullSize.height / bg->getContentSize().height);
+            m_mainLayer->addChild(bg, -1);
         }
 
-        // Back button in the top-left corner
-        auto backBtn = CCMenuItemSpriteExtra::create(
-            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
-            this,
-            menu_selector(MultiplayerLayer::onBack)
-        );
-        auto menu = CCMenu::createWithItem(backBtn);
-        menu->setPosition({25.f, winSize.height - 25.f});
-        this->addChild(menu, 2);
+        // Move the close/back button to the top-left corner of the screen
+        if (m_closeBtn) {
+            auto topLeft = m_mainLayer->convertToNodeSpace({25.f, fullSize.height - 25.f});
+            m_closeBtn->setPosition(topLeft);
+        }
 
         return true;
     }
 
-    void onBack(CCObject*) {
-        CCDirector::sharedDirector()->replaceScene(
-            CCTransitionFade::create(0.3f, MenuLayer::scene(false))
-        );
-    }
-
 public:
-    static MultiplayerLayer* create() {
-        auto ret = new MultiplayerLayer();
-        if (ret && ret->init()) {
+    static MultiplayerPopup* create() {
+        auto ret = new MultiplayerPopup();
+        if (ret && ret->initAnchored(440.f, 280.f)) {
             ret->autorelease();
             return ret;
         }
         delete ret;
         return nullptr;
-    }
-
-    static CCScene* scene() {
-        auto scene = CCScene::create();
-        scene->addChild(MultiplayerLayer::create());
-        return scene;
     }
 };
 
@@ -85,8 +70,6 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMyButton(CCObject*) {
-        CCDirector::sharedDirector()->replaceScene(
-            CCTransitionFade::create(0.3f, MultiplayerLayer::scene())
-        );
+        MultiplayerPopup::create()->show();
     }
 };
