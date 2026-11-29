@@ -5,15 +5,15 @@
 	},
 	"id": "esila.multiplayer",
 	"name": "MultiplayerGD",
-	"version": "1.10",
-	"developer": "esila",
-	"description": "A Multiplayer with Trails for Geometry Dash"
-    "dependencies": {
-        "geode.node-ids": ">=1.24.0"
-    },
-    "resources": {
-        "sprites": [
-            "resources/MainMenuButton.jpg"
-        ]
-    }
+	"version": "1.1.0",
+	"developer": "Esila",
+	"description": "A Multiplayer with Trails for Geometry Dash",
+	"dependencies": {
+		"geode.node-ids": ">=1.24.0"
+	},
+	"resources": {
+		"sprites": [
+			"resources/MainMenuButton.png"
+		]
+	}
 }
