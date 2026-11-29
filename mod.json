@@ -12,8 +12,8 @@
 		"geode.node-ids": ">=1.24.0"
 	},
 	"resources": {
-		"sprites": [
-			"resources/MainMenuButton.png"
+		"files": [
+			"resources/GDMenu/MainMenuButton.png"
 		]
 	}
-}
+
