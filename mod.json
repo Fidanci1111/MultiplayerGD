@@ -13,8 +13,8 @@
 	},
 	"resources": {
 		"files": [
-			"resources/GDMenu/MainMenuButton.png"
-			"resources/GDMenu/esila.multiplayrr/MultiplayerBG.png"
+			"resources/GDMenu/MainMenuButton.png",
+			"resources/GDMenu/esila.multiplayer/MultiplayerBG.png"
 		]
 	}
 }
