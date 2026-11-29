@@ -10,11 +10,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         }
 
         auto btnSprite = CCSprite::create("MainMenuButton.png"_spr);
-        if (!btnSprite) {
-            btnSprite = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
-        }
 
-        // Automatically scale the image to 54px wide so it matches the other buttons
         float targetSize = 54.0f;
         btnSprite->setScale(targetSize / btnSprite->getContentSize().width);
 
