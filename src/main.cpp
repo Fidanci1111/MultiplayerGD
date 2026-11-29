@@ -54,7 +54,7 @@ class $modify(MyMenuLayer, MenuLayer) {
 		 * https://docs.geode-sdk.org/tutorials/buttons
 		*/
 		auto myButton = CCMenuItemSpriteExtra::create(
-			CCSprite::createWithSpriteFrameName("GJ_likeBtn_001.png"),
+			CCSprite::createWithSpriteFrameName("MainMenuButton.png"),
 			this,
 			/**
 			 * Here we use the name we set earlier for our modify class.
@@ -68,13 +68,13 @@ class $modify(MyMenuLayer, MenuLayer) {
 		 * https://docs.geode-sdk.org/tutorials/nodetree
 		*/
 		auto menu = this->getChildByID("bottom-menu");
-		menu->addChild(myButton);
+		menu->addChild(versusButton);
 
 		/**
 		 * The `_spr` string literal operator just prefixes the string with
 		 * your mod id followed by a slash. This is good practice for setting your own node ids.
 		*/
-		myButton->setID("my-button"_spr);
+		myButton->setID("versus-button"_spr);
 
 		/**
 		 * We update the layout of the menu to ensure that our button is properly placed.
@@ -95,6 +95,6 @@ class $modify(MyMenuLayer, MenuLayer) {
 	 * return type `void` and taking a `CCObject*`.
 	*/
 	void onMyButton(CCObject*) {
-		FLAlertLayer::create("Geode", "Hello from my custom mod!", "OK")->show();
+		FLAlertLayer::create("Geode", "CONGRARETION", "OK")->show();
 	}
 };
