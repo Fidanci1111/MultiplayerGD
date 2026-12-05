@@ -3,25 +3,21 @@
 
 using namespace geode::prelude;
 
-// Custom Layer for your Multiplayer screen
 class MultiplayerLayer : public CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto winSize = CCDirector::get()->getWinSize();
 
-        // 1. Load your custom background using _spr
         auto bg = CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
-            // Scale background to fill the screen
             bg->setScaleX(winSize.width / bg->getContentSize().width);
             bg->setScaleY(winSize.height / bg->getContentSize().height);
             this->addChild(bg, -1);
         }
 
-        // 2. Add a back button to return to MenuLayer
         auto backBtn = CCMenuItemSpriteExtra::create(
             CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
             this,
@@ -38,7 +34,7 @@ protected:
     }
 
     void onBack(CCObject*) {
-        CCDirector::sharedDirector()->popSceneWithTransition(
+        CCDirector::get()->popSceneWithTransition(
             0.5f, PopTransition::kPopTransitionFade
         );
     }
@@ -65,12 +61,10 @@ public:
     }
 };
 
-// Hook into the main menu to add your custom button
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
 
-        // 3. Load your custom button sprite using _spr
         auto btnSpr = CCSprite::create("MainMenuButton.png"_spr);
 
         auto myButton = CCMenuItemSpriteExtra::create(
@@ -80,7 +74,6 @@ class $modify(MyMenuLayer, MenuLayer) {
         );
         myButton->setID("multiplayer-button"_spr);
 
-        // Add it to the bottom menu bar (requires geode.node-ids)
         if (auto bottomMenu = this->getChildByID("bottom-menu")) {
             bottomMenu->addChild(myButton);
             bottomMenu->updateLayout();
@@ -90,7 +83,7 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayerButton(CCObject*) {
-        CCDirector::sharedDirector()->pushScene(
+        CCDirector::get()->pushScene(
             CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
         );
     }
