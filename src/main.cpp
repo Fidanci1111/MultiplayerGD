@@ -1,44 +1,55 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
-#include <Geode/ui/Popup.hpp>
 
 using namespace geode::prelude;
 
-class MultiplayerPopup : public geode::Popup {
+// Custom Layer for your Multiplayer screen
+class MultiplayerLayer : public CCLayer {
 protected:
-    bool init() {
-        if (!Popup::init(440.f, 280.f)) {
-            return false;
-        }
+    bool init() override {
+        if (!CCLayer::init()) return false;
 
-        // Hide the default brown popup box so your custom cyan-to-purple background shows cleanly
-        if (m_bgSprite) {
-            m_bgSprite->setVisible(false);
-        }
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        // Load your background (with the globe & swords on it) to fill the whole screen
-        auto fullSize = CCDirector::sharedDirector()->getWinSize();
-        auto layerSize = m_mainLayer->getContentSize();
-        auto bg = CCSprite::create("GDMenu/MultiplayerBG.png"_spr);
+        // 1. Load your custom background using _spr
+        auto bg = CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
-            bg->setPosition(layerSize / 2);
-            bg->setScaleX(fullSize.width / bg->getContentSize().width);
-            bg->setScaleY(fullSize.height / bg->getContentSize().height);
-            m_mainLayer->addChild(bg, -1);
+            bg->setPosition(winSize / 2);
+            // Scale background to fill the screen
+            bg->setScaleX(winSize.width / bg->getContentSize().width);
+            bg->setScaleY(winSize.height / bg->getContentSize().height);
+            this->addChild(bg, -1);
         }
 
-        // Move the close button to the top-left corner of the screen
-        if (m_closeBtn) {
-            auto topLeft = m_mainLayer->convertToNodeSpace({25.f, fullSize.height - 25.f});
-            m_closeBtn->setPosition(topLeft);
-        }
+        // 2. Add a back button to return to MenuLayer
+        auto backBtn = CCMenuItemSpriteExtra::create(
+            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
+            this,
+            menu_selector(MultiplayerLayer::onBack)
+        );
 
+        auto menu = CCMenu::create();
+        menu->addChild(backBtn);
+        menu->setPosition({25.f, winSize.height - 25.f});
+        this->addChild(menu);
+
+        this->setKeypadEnabled(true);
         return true;
     }
 
+    void onBack(CCObject*) {
+        CCDirector::sharedDirector()->popSceneWithTransition(
+            0.5f, PopTransition::kPopTransitionFade
+        );
+    }
+
+    void keyBackClicked() override {
+        this->onBack(nullptr);
+    }
+
 public:
-    static MultiplayerPopup* create() {
-        auto ret = new MultiplayerPopup();
+    static MultiplayerLayer* create() {
+        auto ret = new MultiplayerLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
@@ -46,35 +57,41 @@ public:
         delete ret;
         return nullptr;
     }
+
+    static CCScene* scene() {
+        auto scene = CCScene::create();
+        scene->addChild(MultiplayerLayer::create());
+        return scene;
+    }
 };
 
+// Hook into the main menu to add your custom button
 class $modify(MyMenuLayer, MenuLayer) {
-    bool init() {
-        if (!MenuLayer::init()) {
-            return false;
-        }
+    bool init() override {
+        if (!MenuLayer::init()) return false;
 
-        auto btnSprite = CCSprite::create("GDMenu/MainMenuButton.png"_spr);
-
-        float targetSize = 54.0f;
-        btnSprite->setScale(targetSize / btnSprite->getContentSize().width);
+        // 3. Load your custom button sprite using _spr
+        auto btnSpr = CCSprite::create("MainMenuButton.png"_spr);
 
         auto myButton = CCMenuItemSpriteExtra::create(
-            btnSprite,
+            btnSpr,
             this,
-            menu_selector(MyMenuLayer::onMyButton)
+            menu_selector(MyMenuLayer::onMultiplayerButton)
         );
         myButton->setID("multiplayer-button"_spr);
 
-        if (auto menu = this->getChildByID("bottom-menu")) {
-            menu->addChild(myButton);
-            menu->updateLayout();
+        // Add it to the bottom menu bar (requires geode.node-ids)
+        if (auto bottomMenu = this->getChildByID("bottom-menu")) {
+            bottomMenu->addChild(myButton);
+            bottomMenu->updateLayout();
         }
 
         return true;
     }
 
-    void onMyButton(CCObject*) {
-        MultiplayerPopup::create()->show();
+    void onMultiplayerButton(CCObject*) {
+        CCDirector::sharedDirector()->pushScene(
+            CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
+        );
     }
 };
