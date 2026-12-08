@@ -3,7 +3,7 @@
 
 using namespace geode::prelude;
 
-class MultiplayerLayer : public cocos2d::CCLayer {
+class GDMultiplayerLayer : public cocos2d::CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
@@ -26,7 +26,7 @@ protected:
         auto backBtn = CCMenuItemSpriteExtra::create(
             backSpr,
             this,
-            menu_selector(MultiplayerLayer::onBack)
+            menu_selector(GDMultiplayerLayer::onBack)
         );
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
@@ -37,7 +37,7 @@ protected:
             auto playBtn = CCMenuItemSpriteExtra::create(
                 playSpr,
                 this,
-                menu_selector(MultiplayerLayer::onPlay)
+                menu_selector(GDMultiplayerLayer::onPlay)
             );
             playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.64f});
             menu->addChild(playBtn);
@@ -49,7 +49,7 @@ protected:
             auto createBtn = CCMenuItemSpriteExtra::create(
                 createSpr,
                 this,
-                menu_selector(MultiplayerLayer::onCreate)
+                menu_selector(GDMultiplayerLayer::onCreate)
             );
             createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.24f});
             menu->addChild(createBtn);
@@ -71,8 +71,8 @@ protected:
     }
 
 public:
-    static MultiplayerLayer* create() {
-        auto ret = new MultiplayerLayer();
+    static GDMultiplayerLayer* create() {
+        auto ret = new GDMultiplayerLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
@@ -105,7 +105,7 @@ class $modify(MyMenuLayer, MenuLayer) {
 
     void onMultiplayer(cocos2d::CCObject* sender) {
         auto scene = cocos2d::CCScene::create();
-        scene->addChild(MultiplayerLayer::create());
+        scene->addChild(GDMultiplayerLayer::create());
         cocos2d::CCDirector::get()->pushScene(scene);
     }
 };
