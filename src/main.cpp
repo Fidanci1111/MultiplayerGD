@@ -1,3 +1,4 @@
+
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
@@ -18,16 +19,21 @@ protected:
             this->addChild(bg, -1);
         }
 
-        auto backBtn = CCMenuItemSpriteExtra::create(
-            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
-            this,
-            menu_selector(MultiplayerLayer::onBack)
-        );
+        auto backSprite =
+            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
 
-        auto menu = CCMenu::create();
-        menu->addChild(backBtn);
-        menu->setPosition({25.f, winSize.height - 25.f});
-        this->addChild(menu);
+        if (backSprite) {
+            auto backBtn = CCMenuItemSpriteExtra::create(
+                backSprite,
+                this,
+                menu_selector(MultiplayerLayer::onBack)
+            );
+
+            auto menu = CCMenu::create();
+            menu->addChild(backBtn);
+            menu->setPosition({25.f, winSize.height - 25.f});
+            this->addChild(menu);
+        }
 
         this->setKeypadEnabled(true);
         return true;
@@ -40,23 +46,30 @@ protected:
     }
 
     void keyBackClicked() override {
-        this->onBack(nullptr);
+        onBack(nullptr);
     }
 
 public:
     static MultiplayerLayer* create() {
         auto ret = new MultiplayerLayer();
+
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
+
         delete ret;
         return nullptr;
     }
 
     static CCScene* scene() {
         auto scene = CCScene::create();
-        scene->addChild(MultiplayerLayer::create());
+        if (!scene) return nullptr;
+
+        auto layer = MultiplayerLayer::create();
+        if (!layer) return nullptr;
+
+        scene->addChild(layer);
         return scene;
     }
 };
@@ -66,12 +79,14 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         auto btnSpr = CCSprite::create("MainMenuButton.png"_spr);
+        if (!btnSpr) return true;
 
         auto myButton = CCMenuItemSpriteExtra::create(
             btnSpr,
             this,
             menu_selector(MyMenuLayer::onMultiplayerButton)
         );
+
         myButton->setID("multiplayer-button"_spr);
 
         if (auto bottomMenu = this->getChildByID("bottom-menu")) {
@@ -83,8 +98,11 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayerButton(CCObject*) {
+        auto nextScene = MultiplayerLayer::scene();
+        if (!nextScene) return;
+
         CCDirector::get()->pushScene(
-            CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
+            CCTransitionFade::create(0.5f, nextScene)
         );
     }
 };
