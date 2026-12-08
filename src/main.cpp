@@ -85,12 +85,6 @@ public:
         CC_SAFE_DELETE(ret);
         return nullptr;
     }
-
-    static cocos2d::CCScene* scene() {
-        auto scene = cocos2d::CCScene::create();
-        scene->addChild(MultiplayerLayer::create());
-        return scene;
-    }
 };
 
 class $modify(MyMenuLayer, MenuLayer) {
@@ -115,6 +109,8 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayer(cocos2d::CCObject* sender) {
-        geode::cocos::switchToScene(MultiplayerLayer::scene());
+        auto scene = cocos2d::CCScene::create();
+        scene->addChild(MultiplayerLayer::create());
+        geode::cocos::switchToScene(scene);
     }
 };
