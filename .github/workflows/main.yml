@@ -10,7 +10,7 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: build the mod
+      - name: Uploading...
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
