@@ -4,7 +4,7 @@
 
 using namespace geode::prelude;
 
-class MultiplayerLayer : public CCLayer {
+class MyMultiplayerLayer : public CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
@@ -26,7 +26,7 @@ protected:
             auto backBtn = CCMenuItemSpriteExtra::create(
                 backSprite,
                 this,
-                menu_selector(MultiplayerLayer::onBack)
+                menu_selector(MyMultiplayerLayer::onBack)
             );
 
             auto menu = CCMenu::create();
@@ -50,8 +50,8 @@ protected:
     }
 
 public:
-    static MultiplayerLayer* create() {
-        auto ret = new MultiplayerLayer();
+    static MyMultiplayerLayer* create() {
+        auto ret = new MyMultiplayerLayer();
 
         if (ret && ret->init()) {
             ret->autorelease();
@@ -66,7 +66,7 @@ public:
         auto scene = CCScene::create();
         if (!scene) return nullptr;
 
-        auto layer = MultiplayerLayer::create();
+        auto layer = MyMultiplayerLayer::create();
         if (!layer) return nullptr;
 
         scene->addChild(layer);
@@ -98,7 +98,7 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayerButton(CCObject*) {
-        auto nextScene = MultiplayerLayer::scene();
+        auto nextScene = MyMultiplayerLayer::scene();
         if (!nextScene) return;
 
         CCDirector::get()->pushScene(
