@@ -1,17 +1,18 @@
-
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
 using namespace geode::prelude;
 
-class MyMultiplayerLayer : public CCLayer {
+// Custom Multiplayer Screen
+class MultiplayerLayer : public CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
 
-        auto winSize = CCDirector::get()->getWinSize();
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        auto bg = CCSprite::create("MultiplayerBG.png"_spr);
+        // 1. Background image (MultiplayerBG.png)
+        auto bg = CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
             bg->setScaleX(winSize.width / bg->getContentSize().width);
@@ -19,90 +20,115 @@ protected:
             this->addChild(bg, -1);
         }
 
-        auto backSprite =
-            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        // 2. Menu container for all buttons
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        this->addChild(menu);
 
-        if (backSprite) {
-            auto backBtn = CCMenuItemSpriteExtra::create(
-                backSprite,
+        // 3. Top-left Back button
+        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        auto backBtn = CCMenuItemSpriteExtra::create(
+            backSpr,
+            this,
+            menu_selector(MultiplayerLayer::onBack)
+        );
+        backBtn->setPosition({25.f, winSize.height - 25.f});
+        menu->addChild(backBtn);
+
+        // 4. "Play" pill button (top-left, aligned with top half of globe)
+        auto playSpr = CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
+        if (playSpr) {
+            playSpr->setScale(0.45f);
+            auto playBtn = CCMenuItemSpriteExtra::create(
+                playSpr,
                 this,
-                menu_selector(MyMultiplayerLayer::onBack)
+                menu_selector(MultiplayerLayer::onPlay)
             );
+            playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.64f});
+            menu->addChild(playBtn);
+        }
 
-            auto menu = CCMenu::create();
-            menu->addChild(backBtn);
-            menu->setPosition({25.f, winSize.height - 25.f});
-            this->addChild(menu);
+        // 5. "Create" pill button (bottom-left, aligned with bottom half of globe)
+        auto createSpr = CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
+        if (createSpr) {
+            createSpr->setScale(0.45f);
+            auto createBtn = CCMenuItemSpriteExtra::create(
+                createSpr,
+                this,
+                menu_selector(MultiplayerLayer::onCreate)
+            );
+            createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.24f});
+            menu->addChild(createBtn);
         }
 
         this->setKeypadEnabled(true);
         return true;
     }
 
-    void onBack(CCObject*) {
-        CCDirector::get()->popSceneWithTransition(
-            0.5f, PopTransition::kPopTransitionFade
+    void onPlay(CCObject* sender) {
+        FLAlertLayer::create("Play", "Play button clicked!", "OK")->show();
+    }
+
+    void onCreate(CCObject* sender) {
+        FLAlertLayer::create("Create", "Create button clicked!", "OK")->show();
+    }
+
+    void onBack(CCObject* sender) {
+        CCDirector::sharedDirector()->replaceScene(
+            CCTransitionFade::create(0.5f, MenuLayer::scene(false))
         );
     }
 
     void keyBackClicked() override {
-        onBack(nullptr);
+        this->onBack(nullptr);
     }
 
 public:
-    static MyMultiplayerLayer* create() {
-        auto ret = new MyMultiplayerLayer();
-
+    static MultiplayerLayer* create() {
+        auto ret = new MultiplayerLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
-
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 
     static CCScene* scene() {
         auto scene = CCScene::create();
-        if (!scene) return nullptr;
-
-        auto layer = MyMultiplayerLayer::create();
-        if (!layer) return nullptr;
-
-        scene->addChild(layer);
+        scene->addChild(MultiplayerLayer::create());
         return scene;
     }
 };
 
+// Hook into the main menu to add your Multiplayer button
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
 
-        auto btnSpr = CCSprite::create("MainMenuButton.png"_spr);
-        if (!btnSpr) return true;
-
-        auto myButton = CCMenuItemSpriteExtra::create(
-            btnSpr,
-            this,
-            menu_selector(MyMenuLayer::onMultiplayerButton)
-        );
-
-        myButton->setID("multiplayer-button"_spr);
-
-        if (auto bottomMenu = this->getChildByID("bottom-menu")) {
-            bottomMenu->addChild(myButton);
-            bottomMenu->updateLayout();
+        auto menu = this->getChildByID("bottom-menu");
+        if (menu) {
+            auto spr = CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
+            if (spr) {
+                // Adjust scale if needed when you're ready to resize it
+                spr->setScale(1.0f);
+                auto btn = CCMenuItemSpriteExtra::create(
+                    spr,
+                    this,
+                    menu_selector(MyMenuLayer::onMultiplayer)
+                );
+                btn->setID("multiplayer-button"_spr);
+                menu->addChild(btn);
+                menu->updateLayout();
+            }
         }
 
         return true;
     }
 
-    void onMultiplayerButton(CCObject*) {
-        auto nextScene = MyMultiplayerLayer::scene();
-        if (!nextScene) return;
-
-        CCDirector::get()->pushScene(
-            CCTransitionFade::create(0.5f, nextScene)
+    void onMultiplayer(CCObject* sender) {
+        CCDirector::sharedDirector()->replaceScene(
+            CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
         );
     }
 };
