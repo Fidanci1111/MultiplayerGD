@@ -3,16 +3,15 @@
 
 using namespace geode::prelude;
 
-// Custom Multiplayer Screen
-class MultiplayerLayer : public CCLayer {
+class MultiplayerLayer : public cocos2d::CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        // 1. Background image (MultiplayerBG.png)
-        auto bg = CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
+        // 1. Background image
+        auto bg = cocos2d::CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
             bg->setScaleX(winSize.width / bg->getContentSize().width);
@@ -20,13 +19,13 @@ protected:
             this->addChild(bg, -1);
         }
 
-        // 2. Menu container for all buttons
-        auto menu = CCMenu::create();
+        // 2. Menu container
+        auto menu = cocos2d::CCMenu::create();
         menu->setPosition({0, 0});
         this->addChild(menu);
 
         // 3. Top-left Back button
-        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
             backSpr,
             this,
@@ -35,8 +34,8 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // 4. "Play" pill button (top-left, aligned with top half of globe)
-        auto playSpr = CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
+        // 4. "Play" pill button
+        auto playSpr = cocos2d::CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
         if (playSpr) {
             playSpr->setScale(0.45f);
             auto playBtn = CCMenuItemSpriteExtra::create(
@@ -48,8 +47,8 @@ protected:
             menu->addChild(playBtn);
         }
 
-        // 5. "Create" pill button (bottom-left, aligned with bottom half of globe)
-        auto createSpr = CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
+        // 5. "Create" pill button
+        auto createSpr = cocos2d::CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
         if (createSpr) {
             createSpr->setScale(0.45f);
             auto createBtn = CCMenuItemSpriteExtra::create(
@@ -65,17 +64,17 @@ protected:
         return true;
     }
 
-    void onPlay(CCObject* sender) {
+    void onPlay(cocos2d::CCObject* sender) {
         FLAlertLayer::create("Play", "Play button clicked!", "OK")->show();
     }
 
-    void onCreate(CCObject* sender) {
+    void onCreate(cocos2d::CCObject* sender) {
         FLAlertLayer::create("Create", "Create button clicked!", "OK")->show();
     }
 
-    void onBack(CCObject* sender) {
-        CCDirector::sharedDirector()->replaceScene(
-            CCTransitionFade::create(0.5f, MenuLayer::scene(false))
+    void onBack(cocos2d::CCObject* sender) {
+        cocos2d::CCDirector::get()->replaceScene(
+            cocos2d::CCTransitionFade::create(0.5f, MenuLayer::scene(false))
         );
     }
 
@@ -94,24 +93,20 @@ public:
         return nullptr;
     }
 
-    static CCScene* scene() {
-        auto scene = CCScene::create();
+    static cocos2d::CCScene* scene() {
+        auto scene = cocos2d::CCScene::create();
         scene->addChild(MultiplayerLayer::create());
         return scene;
     }
 };
 
-// Hook into the main menu to add your Multiplayer button
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
 
-        auto menu = this->getChildByID("bottom-menu");
-        if (menu) {
-            auto spr = CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
+        if (auto menu = this->getChildByID("bottom-menu")) {
+            auto spr = cocos2d::CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
             if (spr) {
-                // Adjust scale if needed when you're ready to resize it
-                spr->setScale(1.0f);
                 auto btn = CCMenuItemSpriteExtra::create(
                     spr,
                     this,
@@ -126,9 +121,9 @@ class $modify(MyMenuLayer, MenuLayer) {
         return true;
     }
 
-    void onMultiplayer(CCObject* sender) {
-        CCDirector::sharedDirector()->replaceScene(
-            CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
+    void onMultiplayer(cocos2d::CCObject* sender) {
+        cocos2d::CCDirector::get()->replaceScene(
+            cocos2d::CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
         );
     }
 };
