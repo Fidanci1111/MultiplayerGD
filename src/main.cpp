@@ -73,9 +73,7 @@ protected:
     }
 
     void onBack(cocos2d::CCObject* sender) {
-        cocos2d::CCDirector::get()->replaceScene(
-            cocos2d::CCTransitionFade::create(0.5f, MenuLayer::scene(false))
-        );
+        geode::cocos::switchToScene(MenuLayer::scene(false));
     }
 
     void keyBackClicked() override {
@@ -122,8 +120,6 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayer(cocos2d::CCObject* sender) {
-        cocos2d::CCDirector::get()->replaceScene(
-            cocos2d::CCTransitionFade::create(0.5f, MultiplayerLayer::scene())
-        );
+        geode::cocos::switchToScene(MultiplayerLayer::scene());
     }
 };
