@@ -55,7 +55,6 @@ protected:
             menu->addChild(createBtn);
         }
 
-        this->setKeypadEnabled(true);
         return true;
     }
 
@@ -68,11 +67,7 @@ protected:
     }
 
     void onBack(cocos2d::CCObject* sender) {
-        geode::cocos::switchToScene(MenuLayer::scene(false));
-    }
-
-    void keyBackClicked() override {
-        this->onBack(nullptr);
+        cocos2d::CCDirector::get()->popScene();
     }
 
 public:
@@ -111,6 +106,6 @@ class $modify(MyMenuLayer, MenuLayer) {
     void onMultiplayer(cocos2d::CCObject* sender) {
         auto scene = cocos2d::CCScene::create();
         scene->addChild(MultiplayerLayer::create());
-        geode::cocos::switchToScene(scene);
+        cocos2d::CCDirector::get()->pushScene(scene);
     }
 };
