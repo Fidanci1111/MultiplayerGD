@@ -10,7 +10,7 @@ protected:
 
         auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        // 1. Background image (no "esila.multiplayer/" prefix needed with _spr!)
+        // 1. Background image
         auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
@@ -33,7 +33,7 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // 3. "Play" pill button
+        // 3. "Play" button
         auto playSpr = cocos2d::CCSprite::create("Playbutton.png"_spr);
         if (playSpr) {
             playSpr->setScale(0.45f);
@@ -46,10 +46,10 @@ protected:
             menu->addChild(playBtn);
         }
 
-        // 4. "Create" pill button
+        // 4. "Create" button
         auto createSpr = cocos2d::CCSprite::create("Createbutton.png"_spr);
         if (createSpr) {
-            createSpr->setScale(0.45f);
+            createSpr->setScale(0.49f);
             auto createBtn = CCMenuItemSpriteExtra::create(
                 createSpr,
                 this,
@@ -57,6 +57,17 @@ protected:
             );
             createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.24f});
             menu->addChild(createBtn);
+        }
+
+        // 5. Play your custom multiplayer music on loop
+        auto songPath = Mod::get()->getResourcesDir() / "MultiplayerMusic.mp3";
+        if (std::filesystem::exists(songPath)) {
+            FMODAudioEngine::sharedEngine()->playMusic(
+                geode::utils::string::pathToString(songPath),
+                true,
+                0.5f,
+                0
+            );
         }
 
         return true;
@@ -71,6 +82,8 @@ protected:
     }
 
     void onBack(cocos2d::CCObject* sender) {
+        // Restore normal Geometry Dash menu music when leaving
+        GameManager::sharedState()->playMenuMusic();
         cocos2d::CCDirector::get()->popScene();
     }
 
@@ -93,6 +106,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (auto menu = this->getChildByID("bottom-menu")) {
             auto spr = cocos2d::CCSprite::create("MainMenuButton.png"_spr);
             if (spr) {
+                geode::cocos::limitNodeSize(spr, {46.f, 46.f}, true, false);
                 auto btn = CCMenuItemSpriteExtra::create(
                     spr,
                     this,
