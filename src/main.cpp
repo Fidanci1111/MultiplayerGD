@@ -10,7 +10,8 @@ protected:
 
         auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        auto bg = cocos2d::CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
+        // 1. Background image (no "esila.multiplayer/" prefix needed with _spr!)
+        auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
             bg->setScaleX(winSize.width / bg->getContentSize().width);
@@ -22,6 +23,7 @@ protected:
         menu->setPosition({0, 0});
         this->addChild(menu);
 
+        // 2. Top-left Back button
         auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
             backSpr,
@@ -31,7 +33,8 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        auto playSpr = cocos2d::CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
+        // 3. "Play" pill button
+        auto playSpr = cocos2d::CCSprite::create("Playbutton.png"_spr);
         if (playSpr) {
             playSpr->setScale(0.45f);
             auto playBtn = CCMenuItemSpriteExtra::create(
@@ -43,7 +46,8 @@ protected:
             menu->addChild(playBtn);
         }
 
-        auto createSpr = cocos2d::CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
+        // 4. "Create" pill button
+        auto createSpr = cocos2d::CCSprite::create("Createbutton.png"_spr);
         if (createSpr) {
             createSpr->setScale(0.45f);
             auto createBtn = CCMenuItemSpriteExtra::create(
@@ -87,7 +91,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         if (auto menu = this->getChildByID("bottom-menu")) {
-            auto spr = cocos2d::CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
+            auto spr = cocos2d::CCSprite::create("MainMenuButton.png"_spr);
             if (spr) {
                 auto btn = CCMenuItemSpriteExtra::create(
                     spr,
