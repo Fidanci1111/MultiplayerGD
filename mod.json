@@ -17,6 +17,7 @@
 			"resources/esila.multiplayer/MultiplayerBG.png",
 			"resources/esila.multiplayer/Playbutton.png",
 			"resources/esila.multiplayer/Createbutton.png"
+			"resources/esila.multiplayer/MultiplayerMusic.mp3
 		]
 	}
 }
