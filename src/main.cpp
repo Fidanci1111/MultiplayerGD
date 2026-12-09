@@ -61,13 +61,9 @@ protected:
 
         // 5. Play your custom multiplayer music on loop
         auto songPath = Mod::get()->getResourcesDir() / "MultiplayerMusic.mp3";
-        if (std::filesystem::exists(songPath)) {
-            FMODAudioEngine::sharedEngine()->playMusic(
-                geode::utils::string::pathToString(songPath),
-                true,
-                0.5f,
-                0
-            );
+        std::error_code ec;
+        if (std::filesystem::exists(songPath, ec)) {
+            FMODAudioEngine::get()->playMusic(songPath.string(), true, 0.5f, 0);
         }
 
         return true;
@@ -83,7 +79,7 @@ protected:
 
     void onBack(cocos2d::CCObject* sender) {
         // Restore normal Geometry Dash menu music when leaving
-        GameManager::sharedState()->playMenuMusic();
+        GameManager::get()->playMenuMusic();
         cocos2d::CCDirector::get()->popScene();
     }
 
