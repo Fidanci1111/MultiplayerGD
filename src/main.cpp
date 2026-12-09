@@ -61,8 +61,7 @@ protected:
 
         // 5. Play your custom multiplayer music on loop
         auto songPath = Mod::get()->getResourcesDir() / "MultiplayerMusic.mp3";
-        std::error_code ec;
-        if (std::filesystem::exists(songPath, ec)) {
+        if (std::filesystem::exists(songPath)) {
             FMODAudioEngine::get()->playMusic(songPath.string(), true, 0.5f, 0);
         }
 
