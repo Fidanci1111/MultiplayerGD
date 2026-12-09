@@ -5,7 +5,7 @@
 	},
 	"id": "esila.multiplayer",
 	"name": "MultiplayerGD",
-	"version": "1.0.0",
+	"version": "1.10",
 	"developer": "Esila",
 	"description": "A Multiplayer with Trails for Geometry Dash",
 	"dependencies": {
@@ -16,8 +16,8 @@
 			"resources/esila.multiplayer/MainMenuButton.png",
 			"resources/esila.multiplayer/MultiplayerBG.png",
 			"resources/esila.multiplayer/Playbutton.png",
-			"resources/esila.multiplayer/Createbutton.png"
-			"resources/esila.multiplayer/MultiplayerMusic.mp3
+			"resources/esila.multiplayer/Createbutton.png",
+			"resources/esila.multiplayer/MultiplayerMusic.mp3"
 		]
 	}
 }
