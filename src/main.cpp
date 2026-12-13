@@ -19,10 +19,8 @@ struct RoomInfo {
     int color2;
 };
 
-// Stores locally created rooms so Create + Join works immediately even before deploying your server
 static std::vector<RoomInfo> g_localRooms;
 
-// Helper to draw the clean cyan-to-purple striped background
 static void addStripedBackground(cocos2d::CCLayer* layer) {
     auto winSize = cocos2d::CCDirector::get()->getWinSize();
     std::vector<cocos2d::ccColor4B> stripeColors = {
@@ -73,7 +71,6 @@ protected:
         menu->setPosition({0.f, 0.f});
         this->addChild(menu, 10);
 
-        // Back button
         auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
             backSpr,
@@ -83,13 +80,11 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // Title
         auto title = cocos2d::CCLabelBMFont::create("Create Room", "bigFont.fnt");
         title->setScale(0.8f);
         title->setPosition({winSize.width / 2.f, winSize.height - 35.f});
         this->addChild(title, 5);
 
-        // Preview card showing your real GD username, cube icon, and colors
         auto gm = GameManager::get();
         std::string myName = GJAccountManager::get()->m_username;
         if (myName.empty()) myName = "EsilaGD";
@@ -122,7 +117,6 @@ protected:
         m_levelLabel->setPosition({102.f, 21.f});
         cardSpr->addChild(m_levelLabel);
 
-        // Left / Right arrows to cycle main levels
         auto leftSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         auto leftBtn = CCMenuItemSpriteExtra::create(
             leftSpr,
@@ -142,7 +136,6 @@ protected:
         rightBtn->setPosition({winSize.width / 2.f + 205.f, winSize.height * 0.62f});
         menu->addChild(rightBtn);
 
-        // Big green "Create Room" button
         auto startSpr = ButtonSprite::create("Create Room", "bigFont.fnt", "GJ_button_01.png", 0.85f);
         auto startBtn = CCMenuItemSpriteExtra::create(
             startSpr,
@@ -206,7 +199,6 @@ protected:
         newRoom.color1 = gm->getPlayerColor();
         newRoom.color2 = gm->getPlayerColor2();
 
-        // Save to local room list so Play shows it immediately even offline
         g_localRooms.push_back(newRoom);
 
         matjson::Value body = matjson::makeObject({
@@ -228,11 +220,10 @@ protected:
             [this, levelIDToOpen](web::WebResponse res) {
                 if (m_loadingOverlay) m_loadingOverlay->setVisible(false);
 
-                // Launch directly into the chosen level!
                 auto level = GameLevelManager::get()->getMainLevel(levelIDToOpen, false);
                 if (level) {
                     GameManager::get()->playMenuMusic();
-                    auto scene = LevelInfoLayer::scene(level, false);
+                    auto scene = LevelInfoLayer::scene(level);
                     cocos2d::CCDirector::get()->replaceScene(scene);
                 }
             }
@@ -280,7 +271,6 @@ protected:
         menu->setPosition({0, 0});
         this->addChild(menu, 10);
 
-        // Top-left Back button
         auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
             backSpr,
@@ -290,14 +280,13 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // Centered ScrollLayer
         float listWidth = 370.f;
         float listHeight = 195.f;
         m_scroll = geode::ScrollLayer::create({listWidth, listHeight});
         m_scroll->setPosition({(winSize.width - listWidth) / 2.f, winSize.height * 0.25f});
         this->addChild(m_scroll, 3);
 
-        // Empty / No-Internet State UI (clean text only, zero ghost player rooms)
+        // Clean Empty / Offline State UI (NO ghost player rooms!)
         m_emptyStateNode = cocos2d::CCNode::create();
         m_emptyStateNode->setPosition({0.f, 0.f});
         m_emptyStateNode->setVisible(false);
@@ -312,7 +301,6 @@ protected:
         emptyLabel->setPosition({winSize.width / 2.f, winSize.height * 0.55f});
         m_emptyStateNode->addChild(emptyLabel);
 
-        // Cyan down-arrow scroll button at the bottom center
         auto downSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png");
         if (downSpr) {
             downSpr->setRotation(-90.f);
@@ -486,12 +474,11 @@ protected:
                 m_isJoining = false;
                 this->hideLoading();
 
-                // Launch directly into the room's Geometry Dash level!
                 auto glm = GameLevelManager::get();
                 auto level = glm->getMainLevel(targetLevelID, false);
                 if (level) {
                     GameManager::get()->playMenuMusic();
-                    auto scene = LevelInfoLayer::scene(level, false);
+                    auto scene = LevelInfoLayer::scene(level);
                     cocos2d::CCDirector::get()->replaceScene(scene);
                 }
             }
