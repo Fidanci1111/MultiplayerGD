@@ -219,19 +219,14 @@ protected:
             menu->addChild(createBtn);
         }
 
-        // 5. Stop menu music & play custom song (checks both resource paths)
+        // 5. Stop menu music & play custom song
         auto fmod = FMODAudioEngine::get();
         fmod->stopAllMusic(true);
 
         auto path1 = Mod::get()->getResourcesDir() / "esila.multiplayer" / "MultiplayerMusic.mp3";
         auto path2 = Mod::get()->getResourcesDir() / "MultiplayerMusic.mp3";
-
-        std::error_code ec;
-        if (asp::fs::exists(path1, ec)) {
-            fmod->playMusic(path1.string(), true, 0.5f, 0);
-        } else if (asp::fs::exists(path2, ec)) {
-            fmod->playMusic(path2.string(), true, 0.5f, 0);
-        }
+        fmod->playMusic(path1.string(), true, 0.5f, 0);
+        fmod->playMusic(path2.string(), true, 0.5f, 0);
 
         return true;
     }
