@@ -13,6 +13,7 @@ struct RoomInfo {
     std::string id;
     std::string playerName;
     std::string levelName;
+    int levelID;
     int cubeID;
     int color1;
     int color2;
@@ -22,21 +23,46 @@ class RoomBrowserLayer : public cocos2d::CCLayer {
 protected:
     geode::ScrollLayer* m_scroll = nullptr;
     cocos2d::CCNode* m_emptyStateNode = nullptr;
-    cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
+    cocos2d::CCLayerColor* m_loadingOverlay = nullptr;
+    cocos2d::CCLabelBMFont* m_loadingText = nullptr;
+    LoadingCircle* m_loadingCircle = nullptr;
+    std::vector<RoomInfo> m_rooms;
     TaskHolder<web::WebResponse> m_listener;
+    TaskHolder<web::WebResponse> m_joinListener;
+    bool m_isJoining = false;
 
     bool init() override {
         if (!CCLayer::init()) return false;
 
         auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        // 1. Background
-        auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
-        if (bg) {
-            bg->setPosition(winSize / 2);
-            bg->setScaleX(winSize.width / bg->getContentSize().width);
-            bg->setScaleY(winSize.height / bg->getContentSize().height);
-            this->addChild(bg, -1);
+        // 1. Clean cyan-to-purple striped background WITHOUT the versus logo
+        std::vector<cocos2d::ccColor4B> stripeColors = {
+            {0, 225, 255, 255},   // Top bright cyan
+            {0, 175, 255, 255},   // Sky blue
+            {0, 110, 255, 255},   // Medium blue
+            {15, 50, 235, 255},   // Deep royal blue
+            {75, 20, 240, 255},   // Indigo
+            {120, 15, 245, 255},  // Violet
+            {155, 15, 250, 255}   // Bottom purple
+        };
+        float stripeHeight = winSize.height / stripeColors.size();
+        for (size_t i = 0; i < stripeColors.size(); ++i) {
+            auto stripe = cocos2d::CCLayerColor::create(
+                stripeColors[i],
+                winSize.width,
+                stripeHeight + 1.f
+            );
+            float y = winSize.height - (i + 1) * stripeHeight;
+            stripe->setPosition({0.f, y});
+            this->addChild(stripe, -2);
+
+            // Thin subtle horizontal divider line like MultiplayerBG.png
+            if (i > 0) {
+                auto line = cocos2d::CCLayerColor::create({180, 220, 255, 90}, winSize.width, 1.f);
+                line->setPosition({0.f, winSize.height - i * stripeHeight});
+                this->addChild(line, -1);
+            }
         }
 
         auto menu = cocos2d::CCMenu::create();
@@ -53,14 +79,14 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // 3. Centered ScrollLayer (fixes left-edge clipping!)
-        float listWidth = 360.f;
+        // 3. Centered ScrollLayer matching your exact mockup proportions
+        float listWidth = 370.f;
         float listHeight = 195.f;
         m_scroll = geode::ScrollLayer::create({listWidth, listHeight});
-        m_scroll->setPosition({(winSize.width - listWidth) / 2.f, winSize.height * 0.24f});
+        m_scroll->setPosition({(winSize.width - listWidth) / 2.f, winSize.height * 0.25f});
         this->addChild(m_scroll, 3);
 
-        // 4. Empty / No-Internet State UI (matches your mockup!)
+        // 4. Empty / No-Internet State UI
         m_emptyStateNode = cocos2d::CCNode::create();
         m_emptyStateNode->setPosition({0.f, 0.f});
         m_emptyStateNode->setVisible(false);
@@ -68,11 +94,11 @@ protected:
 
         for (int i = 0; i < 2; ++i) {
             auto ghostCard = buildRoomCard(
-                {"", "Player's room", "stereo madness", 1, 12, 3},
-                350.f,
+                {"", "Player's room", "stereo madness", 1, 1, 12, 3},
+                360.f,
                 74.f
             );
-            ghostCard->setPosition({winSize.width / 2.f, winSize.height * (0.68f - i * 0.25f)});
+            ghostCard->setPosition({winSize.width / 2.f, winSize.height * (0.68f - i * 0.26f)});
             ghostCard->setCascadeOpacityEnabled(true);
             ghostCard->setOpacity(65);
             m_emptyStateNode->addChild(ghostCard);
@@ -87,13 +113,7 @@ protected:
         emptyLabel->setPosition({winSize.width / 2.f, winSize.height * 0.55f});
         m_emptyStateNode->addChild(emptyLabel);
 
-        // 5. Loading label while checking server
-        m_statusLabel = cocos2d::CCLabelBMFont::create("Loading rooms...", "bigFont.fnt");
-        m_statusLabel->setScale(0.5f);
-        m_statusLabel->setPosition({winSize.width / 2.f, winSize.height * 0.55f});
-        this->addChild(m_statusLabel, 5);
-
-        // 6. Cyan down-arrow scroll button at the bottom center
+        // 5. Cyan down-arrow scroll button at the bottom center
         auto downSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png");
         if (downSpr) {
             downSpr->setRotation(-90.f);
@@ -108,9 +128,37 @@ protected:
             menu->addChild(downBtn);
         }
 
-        // 7. Fetch live rooms from the internet
+        // 6. Show "Loading..." spinner overlay while fetching rooms
+        this->showLoading("Loading...");
         this->fetchRooms();
         return true;
+    }
+
+    void showLoading(const char* text = "Loading...") {
+        auto winSize = cocos2d::CCDirector::get()->getWinSize();
+
+        if (!m_loadingOverlay) {
+            m_loadingOverlay = cocos2d::CCLayerColor::create({0, 0, 0, 175});
+            this->addChild(m_loadingOverlay, 50);
+
+            m_loadingCircle = LoadingCircle::create();
+            m_loadingCircle->setParentLayer(m_loadingOverlay);
+            m_loadingCircle->show();
+
+            m_loadingText = cocos2d::CCLabelBMFont::create(text, "bigFont.fnt");
+            m_loadingText->setScale(0.55f);
+            m_loadingText->setPosition({winSize.width / 2.f, winSize.height / 2.f - 42.f});
+            m_loadingOverlay->addChild(m_loadingText, 10);
+        }
+
+        if (m_loadingText) m_loadingText->setString(text);
+        m_loadingOverlay->setVisible(true);
+    }
+
+    void hideLoading() {
+        if (m_loadingOverlay) {
+            m_loadingOverlay->setVisible(false);
+        }
     }
 
     cocos2d::extension::CCScale9Sprite* buildRoomCard(const RoomInfo& room, float cardWidth, float cardHeight) {
@@ -149,7 +197,7 @@ protected:
         m_listener.spawn(
             req.get(SERVER_URL + "/rooms"),
             [this](web::WebResponse res) {
-                if (m_statusLabel) m_statusLabel->setVisible(false);
+                this->hideLoading();
 
                 if (!res.ok()) {
                     m_emptyStateNode->setVisible(true);
@@ -162,23 +210,24 @@ protected:
                     return;
                 }
 
-                std::vector<RoomInfo> rooms;
+                m_rooms.clear();
                 for (const auto& item : jsonRes.unwrap().asArray().unwrap()) {
                     RoomInfo info;
                     info.id = item["id"].asString().unwrapOr("");
                     info.playerName = item["playerName"].asString().unwrapOr("Player's room");
                     info.levelName = item["levelName"].asString().unwrapOr("Stereo Madness");
+                    info.levelID = static_cast<int>(item["levelID"].asInt().unwrapOr(1));
                     info.cubeID = static_cast<int>(item["cubeID"].asInt().unwrapOr(1));
                     info.color1 = static_cast<int>(item["color1"].asInt().unwrapOr(12));
                     info.color2 = static_cast<int>(item["color2"].asInt().unwrapOr(3));
-                    rooms.push_back(info);
+                    m_rooms.push_back(info);
                 }
 
-                if (rooms.empty()) {
+                if (m_rooms.empty()) {
                     m_emptyStateNode->setVisible(true);
                 } else {
                     m_emptyStateNode->setVisible(false);
-                    this->populateRoomList(rooms);
+                    this->populateRoomList(m_rooms);
                 }
             }
         );
@@ -187,9 +236,9 @@ protected:
     void populateRoomList(const std::vector<RoomInfo>& rooms) {
         m_scroll->m_contentLayer->removeAllChildren();
 
-        float listWidth = 360.f;
+        float listWidth = 370.f;
         float listHeight = 195.f;
-        float cardWidth = 350.f;
+        float cardWidth = 360.f;
         float cardHeight = 74.f;
         float spacing = 14.f;
         float totalHeight = std::max(listHeight, rooms.size() * (cardHeight + spacing));
@@ -206,6 +255,7 @@ protected:
                 this,
                 menu_selector(RoomBrowserLayer::onSelectRoom)
             );
+            cardBtn->setTag(static_cast<int>(i));
             float yPos = totalHeight - (i + 1) * (cardHeight + spacing) + (cardHeight / 2.f) + (spacing / 2.f);
             cardBtn->setPosition({listWidth / 2.f, yPos});
             cardMenu->addChild(cardBtn);
@@ -215,7 +265,50 @@ protected:
     }
 
     void onSelectRoom(cocos2d::CCObject* sender) {
-        FLAlertLayer::create("Joining Room", "Connecting to room...", "OK")->show();
+        if (m_isJoining) return;
+        auto btn = static_cast<CCMenuItemSpriteExtra*>(sender);
+        int index = btn->getTag();
+        if (index < 0 || index >= static_cast<int>(m_rooms.size())) return;
+
+        m_isJoining = true;
+        const auto& room = m_rooms[index];
+
+        this->showLoading("Loading...");
+
+        std::string myName = GJAccountManager::get()->m_username;
+        if (myName.empty()) myName = "Player";
+
+        matjson::Value body = matjson::makeObject({
+            {"roomId", room.id},
+            {"playerName", myName}
+        });
+
+        auto req = web::WebRequest();
+        req.bodyJSON(body);
+        int targetLevelID = room.levelID > 0 ? room.levelID : 1;
+
+        m_joinListener.spawn(
+            req.post(SERVER_URL + "/join"),
+            [this, targetLevelID](web::WebResponse res) {
+                m_isJoining = false;
+                this->hideLoading();
+
+                if (!res.ok()) {
+                    FLAlertLayer::create("Error", "Could not join room!", "OK")->show();
+                    return;
+                }
+
+                auto glm = GameLevelManager::get();
+                auto level = glm->getMainLevel(targetLevelID, false);
+                if (level) {
+                    GameManager::get()->playMenuMusic();
+                    auto scene = LevelInfoLayer::scene(level, false);
+                    cocos2d::CCDirector::get()->replaceScene(scene);
+                } else {
+                    FLAlertLayer::create("Joined!", "Connected to room!", "OK")->show();
+                }
+            }
+        );
     }
 
     void onScrollDown(cocos2d::CCObject* sender) {
@@ -248,7 +341,7 @@ protected:
 
         auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        // 1. Background image
+        // 1. Background image (keeps your globe-and-swords logo on the main screen!)
         auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
@@ -271,7 +364,7 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // 3. "Play" button -> opens RoomBrowserLayer
+        // 3. "Play" button -> opens clean RoomBrowserLayer
         auto playSpr = cocos2d::CCSprite::create("Playbutton.png"_spr);
         if (playSpr) {
             playSpr->setScale(0.45f);
