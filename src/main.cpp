@@ -1,10 +1,16 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
+#include <Geode/utils/web.hpp>
+#include <matjson.hpp>
 
 using namespace geode::prelude;
 
+// Replace this with your Render/Railway server URL once deployed!
+static const std::string SERVER_URL = "https://onrender.com";
+
 struct RoomInfo {
+    std::string id;
     std::string playerName;
     std::string levelName;
     int cubeID;
@@ -12,17 +18,19 @@ struct RoomInfo {
     int color2;
 };
 
-// Full-screen Room List Layer matching your exact mockup
 class RoomBrowserLayer : public cocos2d::CCLayer {
 protected:
     geode::ScrollLayer* m_scroll = nullptr;
+    cocos2d::CCNode* m_emptyStateNode = nullptr;
+    cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
+    geode::EventListener<geode::utils::web::WebTask> m_listener;
 
     bool init() override {
         if (!CCLayer::init()) return false;
 
         auto winSize = cocos2d::CCDirector::get()->getWinSize();
 
-        // 1. Same cyan-to-purple striped background
+        // 1. Background
         auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
@@ -33,7 +41,7 @@ protected:
 
         auto menu = cocos2d::CCMenu::create();
         menu->setPosition({0, 0});
-        this->addChild(menu, 5);
+        this->addChild(menu, 10);
 
         // 2. Top-left Back button
         auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
@@ -45,80 +53,47 @@ protected:
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
-        // 3. Scrollable list area in the center of the screen
-        float listWidth = 370.f;
-        float listHeight = 190.f;
+        // 3. Centered ScrollLayer (fixes left-edge clipping!)
+        float listWidth = 360.f;
+        float listHeight = 195.f;
         m_scroll = geode::ScrollLayer::create({listWidth, listHeight});
-        m_scroll->setPosition({(winSize.width - listWidth) / 2.f, winSize.height * 0.27f});
-        this->addChild(m_scroll, 2);
+        m_scroll->setPosition({(winSize.width - listWidth) / 2.f, winSize.height * 0.24f});
+        this->addChild(m_scroll, 3);
 
-        // Example rooms (can hold as many rooms as you add!)
-        std::vector<RoomInfo> rooms = {
-            {"Player's room", "stereo madness", 1, 12, 3},
-            {"Player's room", "stereo madness", 1, 12, 3},
-            {"EsilaGD's room", "back on track", 4, 17, 12}
-        };
+        // 4. Empty / No-Internet State UI (matches your mockup!)
+        m_emptyStateNode = cocos2d::CCNode::create();
+        m_emptyStateNode->setPosition({0.f, 0.f});
+        m_emptyStateNode->setVisible(false);
+        this->addChild(m_emptyStateNode, 4);
 
-        float cardWidth = 360.f;
-        float cardHeight = 76.f;
-        float spacing = 14.f;
-        float totalHeight = std::max(listHeight, rooms.size() * (cardHeight + spacing));
-        m_scroll->m_contentLayer->setContentSize({listWidth, totalHeight});
-
-        // Menu inside scroll layer so tapping any white card joins that room
-        auto cardMenu = cocos2d::CCMenu::create();
-        cardMenu->setPosition({0.f, 0.f});
-        m_scroll->m_contentLayer->addChild(cardMenu);
-
-        for (size_t i = 0; i < rooms.size(); ++i) {
-            const auto& room = rooms[i];
-
-            // White rounded rectangle card
-            auto cardSpr = cocos2d::extension::CCScale9Sprite::create("square02b_001.png");
-            cardSpr->setColor({245, 245, 245});
-            cardSpr->setContentSize({cardWidth, cardHeight});
-
-            // Player cube icon on the left
-            auto playerIcon = SimplePlayer::create(room.cubeID);
-            auto gm = GameManager::get();
-            playerIcon->setColor(gm->colorForIdx(room.color1));
-            playerIcon->setSecondColor(gm->colorForIdx(room.color2));
-            playerIcon->setScale(1.45f);
-            playerIcon->setPosition({46.f, cardHeight / 2.f});
-            cardSpr->addChild(playerIcon);
-
-            // Bold "Player's room" title
-            auto titleLabel = cocos2d::CCLabelBMFont::create(room.playerName.c_str(), "bigFont.fnt");
-            titleLabel->setColor({0, 0, 0});
-            titleLabel->setScale(0.68f);
-            titleLabel->setAnchorPoint({0.f, 0.5f});
-            titleLabel->setPosition({105.f, cardHeight * 0.64f});
-            cardSpr->addChild(titleLabel);
-
-            // "(Level: stereo madness)" subtitle
-            std::string levelStr = "(Level: " + room.levelName + ")";
-            auto levelLabel = cocos2d::CCLabelBMFont::create(levelStr.c_str(), "bigFont.fnt");
-            levelLabel->setColor({20, 20, 20});
-            levelLabel->setScale(0.40f);
-            levelLabel->setAnchorPoint({0.f, 0.5f});
-            levelLabel->setPosition({105.f, cardHeight * 0.28f});
-            cardSpr->addChild(levelLabel);
-
-            // Make the entire white card tappable
-            auto cardBtn = CCMenuItemSpriteExtra::create(
-                cardSpr,
-                this,
-                menu_selector(RoomBrowserLayer::onSelectRoom)
+        for (int i = 0; i < 2; ++i) {
+            auto ghostCard = buildRoomCard(
+                {"", "Player's room", "stereo madness", 1, 12, 3},
+                350.f,
+                74.f
             );
-            cardBtn->setTag(static_cast<int>(i));
-            float yPos = totalHeight - (i + 1) * (cardHeight + spacing) + (cardHeight / 2.f) + (spacing / 2.f);
-            cardBtn->setPosition({listWidth / 2.f, yPos});
-            cardMenu->addChild(cardBtn);
+            ghostCard->setPosition({winSize.width / 2.f, winSize.height * (0.68f - i * 0.25f)});
+            ghostCard->setCascadeOpacityEnabled(true);
+            ghostCard->setOpacity(65);
+            m_emptyStateNode->addChild(ghostCard);
         }
 
-        m_scroll->moveToTop();
+        auto emptyLabel = cocos2d::CCLabelBMFont::create(
+            "No Rooms were created\nOr you have no internet",
+            "bigFont.fnt"
+        );
+        emptyLabel->setAlignment(cocos2d::kCCTextAlignmentCenter);
+        emptyLabel->setScale(0.58f);
+        emptyLabel->setPosition({winSize.width / 2.f, winSize.height * 0.55f});
+        m_emptyStateNode->addChild(emptyLabel);
 
-        // 4. Cyan down-arrow scroll button at the bottom center
+        // 5. Loading label while checking server
+        m_statusLabel = cocos2d::CCLabelBMFont::create("Loading rooms...", "bigFont.fnt");
+        m_statusLabel->setScale(0.5f);
+        m_statusLabel->setPosition({winSize.width / 2.f, winSize.height * 0.55f});
+        this->addChild(m_statusLabel, 5);
+
+        // 6. Cyan down-arrow scroll button at the bottom center
         auto downSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png");
         if (downSpr) {
             downSpr->setRotation(-90.f);
@@ -133,17 +108,124 @@ protected:
             menu->addChild(downBtn);
         }
 
+        // 7. Fetch live rooms from the internet
+        this->fetchRooms();
         return true;
     }
 
+    cocos2d::extension::CCScale9Sprite* buildRoomCard(const RoomInfo& room, float cardWidth, float cardHeight) {
+        auto cardSpr = cocos2d::extension::CCScale9Sprite::create("square02b_001.png");
+        cardSpr->setColor({245, 245, 245});
+        cardSpr->setContentSize({cardWidth, cardHeight});
+
+        auto playerIcon = SimplePlayer::create(room.cubeID);
+        auto gm = GameManager::get();
+        playerIcon->setColor(gm->colorForIdx(room.color1));
+        playerIcon->setSecondColor(gm->colorForIdx(room.color2));
+        playerIcon->setScale(1.45f);
+        playerIcon->setPosition({44.f, cardHeight / 2.f});
+        cardSpr->addChild(playerIcon);
+
+        auto titleLabel = cocos2d::CCLabelBMFont::create(room.playerName.c_str(), "bigFont.fnt");
+        titleLabel->setColor({0, 0, 0});
+        titleLabel->setScale(0.65f);
+        titleLabel->setAnchorPoint({0.f, 0.5f});
+        titleLabel->setPosition({102.f, cardHeight * 0.64f});
+        cardSpr->addChild(titleLabel);
+
+        std::string levelStr = "(Level: " + room.levelName + ")";
+        auto levelLabel = cocos2d::CCLabelBMFont::create(levelStr.c_str(), "bigFont.fnt");
+        levelLabel->setColor({20, 20, 20});
+        levelLabel->setScale(0.38f);
+        levelLabel->setAnchorPoint({0.f, 0.5f});
+        levelLabel->setPosition({102.f, cardHeight * 0.28f});
+        cardSpr->addChild(levelLabel);
+
+        return cardSpr;
+    }
+
+    void fetchRooms() {
+        m_listener.bind([this](geode::utils::web::WebTask::Event* e) {
+            if (auto res = e->getValue()) {
+                if (m_statusLabel) m_statusLabel->setVisible(false);
+
+                if (!res->ok()) {
+                    m_emptyStateNode->setVisible(true);
+                    return;
+                }
+
+                auto jsonRes = res->json();
+                if (!jsonRes || !jsonRes.unwrap().isArray()) {
+                    m_emptyStateNode->setVisible(true);
+                    return;
+                }
+
+                std::vector<RoomInfo> rooms;
+                for (const auto& item : jsonRes.unwrap().asArray().unwrap()) {
+                    RoomInfo info;
+                    info.id = item["id"].asString().unwrapOr("");
+                    info.playerName = item["playerName"].asString().unwrapOr("Player's room");
+                    info.levelName = item["levelName"].asString().unwrapOr("Stereo Madness");
+                    info.cubeID = static_cast<int>(item["cubeID"].asInt().unwrapOr(1));
+                    info.color1 = static_cast<int>(item["color1"].asInt().unwrapOr(12));
+                    info.color2 = static_cast<int>(item["color2"].asInt().unwrapOr(3));
+                    rooms.push_back(info);
+                }
+
+                if (rooms.empty()) {
+                    m_emptyStateNode->setVisible(true);
+                } else {
+                    m_emptyStateNode->setVisible(false);
+                    this->populateRoomList(rooms);
+                }
+            } else if (e->isCancelled()) {
+                if (m_statusLabel) m_statusLabel->setVisible(false);
+                m_emptyStateNode->setVisible(true);
+            }
+        });
+
+        auto req = geode::utils::web::WebRequest();
+        m_listener.setFilter(req.get(SERVER_URL + "/rooms"));
+    }
+
+    void populateRoomList(const std::vector<RoomInfo>& rooms) {
+        m_scroll->m_contentLayer->removeAllChildren();
+
+        float listWidth = 360.f;
+        float listHeight = 195.f;
+        float cardWidth = 350.f;
+        float cardHeight = 74.f;
+        float spacing = 14.f;
+        float totalHeight = std::max(listHeight, rooms.size() * (cardHeight + spacing));
+        m_scroll->m_contentLayer->setContentSize({listWidth, totalHeight});
+
+        auto cardMenu = cocos2d::CCMenu::create();
+        cardMenu->setPosition({0.f, 0.f});
+        m_scroll->m_contentLayer->addChild(cardMenu);
+
+        for (size_t i = 0; i < rooms.size(); ++i) {
+            auto cardSpr = buildRoomCard(rooms[i], cardWidth, cardHeight);
+            auto cardBtn = CCMenuItemSpriteExtra::create(
+                cardSpr,
+                this,
+                menu_selector(RoomBrowserLayer::onSelectRoom)
+            );
+            float yPos = totalHeight - (i + 1) * (cardHeight + spacing) + (cardHeight / 2.f) + (spacing / 2.f);
+            cardBtn->setPosition({listWidth / 2.f, yPos});
+            cardMenu->addChild(cardBtn);
+        }
+
+        m_scroll->moveToTop();
+    }
+
     void onSelectRoom(cocos2d::CCObject* sender) {
-        FLAlertLayer::create("Joining Room", "Connecting to Player's room...", "OK")->show();
+        FLAlertLayer::create("Joining Room", "Connecting to room...", "OK")->show();
     }
 
     void onScrollDown(cocos2d::CCObject* sender) {
         if (!m_scroll) return;
         float currentY = m_scroll->m_contentLayer->getPositionY();
-        float nextY = std::min(0.f, currentY + 90.f);
+        float nextY = std::min(0.f, currentY + 88.f);
         m_scroll->m_contentLayer->setPositionY(nextY);
     }
 
