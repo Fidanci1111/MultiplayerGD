@@ -23,7 +23,7 @@ protected:
     geode::ScrollLayer* m_scroll = nullptr;
     cocos2d::CCNode* m_emptyStateNode = nullptr;
     cocos2d::CCLabelBMFont* m_statusLabel = nullptr;
-    geode::EventListener<geode::utils::web::WebTask> m_listener;
+    TaskHolder<web::WebResponse> m_listener;
 
     bool init() override {
         if (!CCLayer::init()) return false;
@@ -145,16 +145,18 @@ protected:
     }
 
     void fetchRooms() {
-        m_listener.bind([this](geode::utils::web::WebTask::Event* e) {
-            if (auto res = e->getValue()) {
+        auto req = web::WebRequest();
+        m_listener.spawn(
+            req.get(SERVER_URL + "/rooms"),
+            [this](web::WebResponse res) {
                 if (m_statusLabel) m_statusLabel->setVisible(false);
 
-                if (!res->ok()) {
+                if (!res.ok()) {
                     m_emptyStateNode->setVisible(true);
                     return;
                 }
 
-                auto jsonRes = res->json();
+                auto jsonRes = res.json();
                 if (!jsonRes || !jsonRes.unwrap().isArray()) {
                     m_emptyStateNode->setVisible(true);
                     return;
@@ -178,14 +180,8 @@ protected:
                     m_emptyStateNode->setVisible(false);
                     this->populateRoomList(rooms);
                 }
-            } else if (e->isCancelled()) {
-                if (m_statusLabel) m_statusLabel->setVisible(false);
-                m_emptyStateNode->setVisible(true);
             }
-        });
-
-        auto req = geode::utils::web::WebRequest();
-        m_listener.setFilter(req.get(SERVER_URL + "/rooms"));
+        );
     }
 
     void populateRoomList(const std::vector<RoomInfo>& rooms) {
