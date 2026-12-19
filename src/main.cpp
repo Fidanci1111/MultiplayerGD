@@ -4,7 +4,7 @@
 
 using namespace geode::prelude;
 
-// Scene function implemented in MultiplayerLayer.cpp
+// Implemented in MultiplayerLayer.cpp
 cocos2d::CCScene* createMultiplayerScene();
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
@@ -13,13 +13,14 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
             return false;
         }
 
-        auto size = CCDirector::get()->getWinSize();
+        auto winSize = CCDirector::get()->getWinSize();
 
         auto sprite = CCSprite::createWithSpriteFrameName(
             "GJ_playBtn2_001.png"
         );
 
         if (!sprite) {
+            log::error("Multiplayer button sprite could not be loaded");
             return true;
         }
 
@@ -31,22 +32,26 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
 
         button->setScale(0.65f);
         button->setPosition({
-            size.width - 35.f,
-            size.height / 2.f
+            winSize.width - 35.f,
+            winSize.height / 2.f
         });
 
         if (auto menu = this->getChildByID("main-menu")) {
             menu->addChild(button);
+        } else {
+            log::error("Main menu node not found");
         }
 
         return true;
     }
 
-    void onMultiplayer(CCObject*) {
+    void onMultiplayer(cocos2d::CCObject* sender) {
         auto scene = createMultiplayerScene();
 
         if (scene) {
             CCDirector::get()->pushScene(scene);
+        } else {
+            log::error("Could not create multiplayer scene");
         }
     }
 };
