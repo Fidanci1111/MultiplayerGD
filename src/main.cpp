@@ -819,10 +819,9 @@ class $modify(MenuLayer) {
 
         return true;
     }
+void onMultiplayer(CCObject*) {
+    auto scene = CCScene::create();
+    scene->addChild(MultiplayerLayer::create());
 
-    void onMultiplayer(CCObject*) {
-        CCDirector::get()->pushScene(
-            MultiplayerLayer::scene()
-        );
-    }
-};
+    CCDirector::get()->pushScene(scene);
+}
