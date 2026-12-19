@@ -61,7 +61,6 @@ protected:
 
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, nullptr);
-        backBtn->m_pfnSelector = nullptr;
         backBtn->setCallback([](CCObject*) {
             CCDirector::get()->popScene();
         });
@@ -298,21 +297,41 @@ protected:
 
             m_rooms.clear();
 
+            auto getStringField = [](matjson::Value const& obj, char const* key, std::string const& fallback) -> std::string {
+                if (!obj.contains(key)) return fallback;
+                auto val = obj[key];
+                if (val.isString()) {
+                    if (auto s = val.asString(); s.isOk()) return s.unwrap();
+                }
+                return fallback;
+            };
+
+            auto getIntField = [](matjson::Value const& obj, char const* key, int fallback) -> int {
+                if (!obj.contains(key)) return fallback;
+                auto val = obj[key];
+                if (val.isNumber()) {
+                    if (auto n = val.asInt(); n.isOk()) return static_cast<int>(n.unwrap());
+                }
+                return fallback;
+            };
+
             if (res.ok()) {
                 if (auto jsonRes = res.json(); jsonRes.isOk()) {
                     auto json = jsonRes.unwrap();
                     if (json.isArray()) {
-                        for (auto const& item : json.asArray().unwrap()) {
-                            RoomInfo room;
-                            room.id = item.get("id").ok().and_then(|v| v.asString().ok()).unwrapOr("");
-                            room.playerName = item.get("playerName").ok().and_then(|v| v.asString().ok()).unwrapOr("Player's room");
-                            room.levelName = item.get("levelName").ok().and_then(|v| v.asString().ok()).unwrapOr("Stereo Madness");
-                            room.levelID = item.get("levelID").ok().and_then(|v| v.asInt().ok()).unwrapOr(1);
-                            room.cubeID = item.get("cubeID").ok().and_then(|v| v.asInt().ok()).unwrapOr(1);
-                            room.color1 = item.get("color1").ok().and_then(|v| v.asInt().ok()).unwrapOr(0);
-                            room.color2 = item.get("color2").ok().and_then(|v| v.asInt().ok()).unwrapOr(3);
-                            if (!room.id.empty()) {
-                                m_rooms.push_back(room);
+                        if (auto arrRes = json.asArray(); arrRes.isOk()) {
+                            for (auto const& item : arrRes.unwrap()) {
+                                RoomInfo room;
+                                room.id = getStringField(item, "id", "");
+                                room.playerName = getStringField(item, "playerName", "Player's room");
+                                room.levelName = getStringField(item, "levelName", "Stereo Madness");
+                                room.levelID = getIntField(item, "levelID", 1);
+                                room.cubeID = getIntField(item, "cubeID", 1);
+                                room.color1 = getIntField(item, "color1", 0);
+                                room.color2 = getIntField(item, "color2", 3);
+                                if (!room.id.empty()) {
+                                    m_rooms.push_back(room);
+                                }
                             }
                         }
                     }
