@@ -272,4 +272,3 @@ protected:
         this->addChild(menu, 10);
 
         auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(
