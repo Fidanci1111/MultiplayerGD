@@ -5,7 +5,9 @@
 using namespace geode::prelude;
 
 // Implemented in MultiplayerLayer.cpp
-cocos2d::CCScene* createMultiplayerScene();
+cocos2d::CCScene* createMultiplayerScene() {
+    return MultiplayerHomeLayer::scene();
+}
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
     bool init() {
