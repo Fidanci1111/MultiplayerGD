@@ -1,14 +1,17 @@
+
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <Geode/utils/web.hpp>
 #include <matjson.hpp>
-#include <algorithm>
+#include <string>
+#include <vector>
 #include <ctime>
 
 using namespace geode::prelude;
 
-static const std::string SERVER_URL = "https://onrender.com";
+// IMPORTANT: Replace with your actual Render server URL.
+static const std::string SERVER_URL = "https://YOUR-SERVER.onrender.com";
 
 struct RoomInfo {
     std::string id;
@@ -23,173 +26,271 @@ struct RoomInfo {
 static std::vector<RoomInfo> g_localRooms;
 
 static void addStripedBackground(CCLayer* layer) {
-    auto winSize = CCDirector::get()->getWinSize();
-    std::vector<ccColor4B> stripeColors = {
-        {0, 225, 255, 255}, {0, 175, 255, 255}, {0, 110, 255, 255},
-        {15, 50, 235, 255}, {75, 20, 240, 255}, {120, 15, 245, 255},
+    auto size = CCDirector::get()->getWinSize();
+
+    std::vector<ccColor4B> colors = {
+        {0, 225, 255, 255},
+        {0, 175, 255, 255},
+        {0, 110, 255, 255},
+        {15, 50, 235, 255},
+        {75, 20, 240, 255},
+        {120, 15, 245, 255},
         {155, 15, 250, 255}
     };
-    float stripeHeight = winSize.height / stripeColors.size();
-    for (size_t i = 0; i < stripeColors.size(); ++i) {
-        auto stripe = CCLayerColor::create(stripeColors[i], winSize.width, stripeHeight + 1.f);
-        stripe->setPosition({0.f, winSize.height - (i + 1) * stripeHeight});
-        layer->addChild(stripe, -2);
-        if (i > 0) {
-            auto line = CCLayerColor::create({180, 220, 255, 90}, winSize.width, 1.f);
-            line->setPosition({0.f, winSize.height - i * stripeHeight});
-            layer->addChild(line, -1);
-        }
+
+    float height = size.height / colors.size();
+
+    for (size_t i = 0; i < colors.size(); ++i) {
+        auto stripe = CCLayerColor::create(
+            colors[i], size.width, height + 1.f
+        );
+        stripe->setPosition({
+            0.f,
+            size.height - (i + 1) * height
+        });
+        layer->addChild(stripe, -10);
     }
 }
 
-class CreateRoomLayer : public CCLayer {
+class RoomBrowserLayer : public CCLayer {
 protected:
-    int m_selectedLevelID = 1;
-    std::string m_selectedLevelName = "Stereo Madness";
-    CCLabelBMFont* m_levelLabel = nullptr;
-    CCLayerColor* m_loadingOverlay = nullptr;
-    TaskHolder<web::WebResponse> m_createListener;
-
-    bool init() override {
-        if (!CCLayer::init()) return false;
-        auto winSize = CCDirector::get()->getWinSize();
-        addStripedBackground(this);
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0.f, 0.f});
-        this->addChild(menu, 10);
-
-        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(CreateRoomLayer::onBack));
-        backBtn->setPosition({25.f, winSize.height - 25.f});
-        menu->addChild(backBtn);
-
-        auto title = CCLabelBMFont::create("Create Room", "bigFont.fnt");
-        title->setScale(0.8f);
-        title->setPosition({winSize.width / 2.f, winSize.height - 35.f});
-        this->addChild(title, 5);
-
-        auto gm = GameManager::get();
-        std::string myName = GJAccountManager::get()->m_username;
-        if (myName.empty()) myName = "EsilaGD";
-
-        auto cardSpr = cocos2d::extension::CCScale9Sprite::create("square02b_001.png");
-        cardSpr->setColor({245, 245, 245});
-        cardSpr->setContentSize({350.f, 74.f});
-        cardSpr->setPosition({winSize.width / 2.f, winSize.height * 0.62f});
-        this->addChild(cardSpr, 4);
-
-        auto playerIcon = SimplePlayer::create(gm->getPlayerFrame());
-        playerIcon->setColor(gm->colorForIdx(gm->getPlayerColor()));
-        playerIcon->setSecondColor(gm->colorForIdx(gm->getPlayerColor2()));
-        playerIcon->setScale(1.45f);
-        playerIcon->setPosition({44.f, 37.f});
-        cardSpr->addChild(playerIcon);
-
-        auto nameLabel = CCLabelBMFont::create((myName + "'s room").c_str(), "bigFont.fnt");
-        nameLabel->setColor({0, 0, 0});
-        nameLabel->setScale(0.65f);
-        nameLabel->setAnchorPoint({0.f, 0.5f});
-        nameLabel->setPosition({102.f, 47.f});
-        cardSpr->addChild(nameLabel);
-
-        m_levelLabel = CCLabelBMFont::create("(Level: Stereo Madness)", "bigFont.fnt");
-        m_levelLabel->setColor({20, 20, 20});
-        m_levelLabel->setScale(0.38f);
-        m_levelLabel->setAnchorPoint({0.f, 0.5f});
-        m_levelLabel->setPosition({102.f, 21.f});
-        cardSpr->addChild(m_levelLabel);
-
-        auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        auto leftBtn = CCMenuItemSpriteExtra::create(leftSpr, this, menu_selector(CreateRoomLayer::onPrevLevel));
-        leftBtn->setPosition({winSize.width / 2.f - 205.f, winSize.height * 0.62f});
-        menu->addChild(leftBtn);
-
-        auto rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        rightSpr->setFlipX(true);
-        auto rightBtn = CCMenuItemSpriteExtra::create(rightSpr, this, menu_selector(CreateRoomLayer::onNextLevel));
-        rightBtn->setPosition({winSize.width / 2.f + 205.f, winSize.height * 0.62f});
-        menu->addChild(rightBtn);
-
-        auto startSpr = ButtonSprite::create("Create Room", "bigFont.fnt", "GJ_button_01.png", 0.85f);
-        auto startBtn = CCMenuItemSpriteExtra::create(startSpr, this, menu_selector(CreateRoomLayer::onConfirmCreate));
-        startBtn->setPosition({winSize.width / 2.f, winSize.height * 0.26f});
-        menu->addChild(startBtn);
-        return true;
-    }
-
-    void updateLevelDisplay() {
-        auto level = GameLevelManager::get()->getMainLevel(m_selectedLevelID, false);
-        m_selectedLevelName = level ? std::string(level->m_levelName) : "Stereo Madness";
-        if (m_levelLabel) m_levelLabel->setString(("(Level: " + m_selectedLevelName + ")").c_str());
-    }
-
-    void onPrevLevel(CCObject*) {
-        m_selectedLevelID = (m_selectedLevelID <= 1) ? 21 : (m_selectedLevelID - 1);
-        this->updateLevelDisplay();
-    }
-
-    void onNextLevel(CCObject*) {
-        m_selectedLevelID = (m_selectedLevelID >= 21) ? 1 : (m_selectedLevelID + 1);
-        this->updateLevelDisplay();
-    }
+    ScrollLayer* m_scroll = nullptr;
+    CCNode* m_emptyState = nullptr;
+    TaskHolder<web::WebResponse> m_listener;
+    bool m_loading = false;
 
     void onBack(CCObject*) {
         CCDirector::get()->popScene();
     }
 
-    void onConfirmCreate(CCObject*) {
-        auto winSize = CCDirector::get()->getWinSize();
-        if (!m_loadingOverlay) {
-            m_loadingOverlay = CCLayerColor::create({0, 0, 0, 175});
-            this->addChild(m_loadingOverlay, 50);
-            auto circle = LoadingCircle::create();
-            circle->setParentLayer(m_loadingOverlay);
-            circle->show();
-            auto txt = CCLabelBMFont::create("Creating room...", "bigFont.fnt");
-            txt->setScale(0.55f);
-            txt->setPosition({winSize.width / 2.f, winSize.height / 2.f - 42.f});
-            m_loadingOverlay->addChild(txt, 10);
+    void onRefresh(CCObject*) {
+        fetchRooms();
+    }
+
+    void onScrollDown(CCObject*) {
+        if (m_scroll) {
+            m_scroll->setPositionY(m_scroll->getPositionY() + 30.f);
         }
-        m_loadingOverlay->setVisible(true);
+    }
 
-        auto gm = GameManager::get();
-        std::string myName = GJAccountManager::get()->m_username;
-        if (myName.empty()) myName = "EsilaGD";
+    void clearRooms() {
+        if (m_scroll) {
+            m_scroll->removeAllChildren();
+        }
+    }
 
-        RoomInfo newRoom{
-            "room-" + std::to_string(std::time(nullptr)),
-            myName + "'s room", m_selectedLevelName, m_selectedLevelID,
-            gm->getPlayerFrame(), gm->getPlayerColor(), gm->getPlayerColor2()
-        };
-        g_localRooms.push_back(newRoom);
+    void showEmptyMessage(bool visible) {
+        if (m_emptyState) {
+            m_emptyState->setVisible(visible);
+        }
+        if (m_scroll) {
+            m_scroll->setVisible(!visible);
+        }
+    }
 
-        matjson::Value body = matjson::Value::object();
-        body["id"] = newRoom.id;
-        body["playerName"] = newRoom.playerName;
-        body["levelName"] = newRoom.levelName;
-        body["levelID"] = newRoom.levelID;
-        body["cubeID"] = newRoom.cubeID;
-        body["color1"] = newRoom.color1;
-        body["color2"] = newRoom.color2;
+    void fetchRooms() {
+        if (m_loading) return;
+        m_loading = true;
 
         auto req = web::WebRequest();
-        req.bodyJSON(body);
-        int levelIDToOpen = newRoom.levelID;
 
-        m_createListener.spawn(req.post(SERVER_URL + "/create"), [this, levelIDToOpen](web::WebResponse) {
-            if (m_loadingOverlay) m_loadingOverlay->setVisible(false);
-            if (auto level = GameLevelManager::get()->getMainLevel(levelIDToOpen, false)) {
-                GameManager::get()->playMenuMusic();
-                CCDirector::get()->replaceScene(LevelInfoLayer::scene(level, false));
+        m_listener.spawn(
+            req.get(SERVER_URL + "/rooms"),
+            [this](web::WebResponse response) {
+                m_loading = false;
+                clearRooms();
+
+                std::vector<RoomInfo> rooms;
+
+                if (response.ok()) {
+                    auto jsonResult = response.json();
+
+                    if (jsonResult.isOk()) {
+                        auto json = jsonResult.unwrap();
+
+                        if (json.isArray()) {
+                            auto arrayResult = json.asArray();
+
+                            if (arrayResult.isOk()) {
+                                for (auto const& item : arrayResult.unwrap()) {
+                                    RoomInfo room;
+
+                                    if (item.contains("id") &&
+                                        item["id"].isString()) {
+                                        room.id = item["id"].asString().unwrapOr("");
+                                    }
+
+                                    if (item.contains("playerName") &&
+                                        item["playerName"].isString()) {
+                                        room.playerName =
+                                            item["playerName"].asString().unwrapOr("Player");
+                                    }
+
+                                    if (item.contains("levelName") &&
+                                        item["levelName"].isString()) {
+                                        room.levelName =
+                                            item["levelName"].asString().unwrapOr("Unknown");
+                                    }
+
+                                    if (item.contains("levelID") &&
+                                        item["levelID"].isNumber()) {
+                                        room.levelID =
+                                            static_cast<int>(item["levelID"].asInt().unwrapOr(1));
+                                    }
+
+                                    if (item.contains("cubeID") &&
+                                        item["cubeID"].isNumber()) {
+                                        room.cubeID =
+                                            static_cast<int>(item["cubeID"].asInt().unwrapOr(1));
+                                    }
+
+                                    if (item.contains("color1") &&
+                                        item["color1"].isNumber()) {
+                                        room.color1 =
+                                            static_cast<int>(item["color1"].asInt().unwrapOr(0));
+                                    }
+
+                                    if (item.contains("color2") &&
+                                        item["color2"].isNumber()) {
+                                        room.color2 =
+                                            static_cast<int>(item["color2"].asInt().unwrapOr(3));
+                                    }
+
+                                    if (!room.id.empty()) {
+                                        rooms.push_back(room);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                showEmptyMessage(rooms.empty());
+
+                if (!rooms.empty()) {
+                    displayRooms(rooms);
+                }
             }
+        );
+    }
+
+    void displayRooms(std::vector<RoomInfo> const& rooms) {
+        if (!m_scroll) return;
+
+        auto size = m_scroll->getContentSize();
+        float y = size.height - 35.f;
+
+        for (auto const& room : rooms) {
+            auto card = CCScale9Sprite::create("square02b_001.png");
+            card->setContentSize({340.f, 65.f});
+            card->setColor({245, 245, 245});
+            card->setPosition({size.width / 2.f, y});
+            m_scroll->addChild(card);
+
+            auto name = CCLabelBMFont::create(
+                room.playerName.c_str(), "bigFont.fnt"
+            );
+            name->setColor({0, 0, 0});
+            name->setScale(0.55f);
+            name->setAnchorPoint({0.f, 0.5f});
+            name->setPosition({65.f, 42.f});
+            card->addChild(name);
+
+            auto level = CCLabelBMFont::create(
+                room.levelName.c_str(), "bigFont.fnt"
+            );
+            level->setColor({30, 30, 30});
+            level->setScale(0.38f);
+            level->setAnchorPoint({0.f, 0.5f});
+            level->setPosition({65.f, 18.f});
+            card->addChild(level);
+
+            y -= 75.f;
+        }
+    }
+
+    bool init() override {
+        if (!CCLayer::init()) return false;
+
+        auto size = CCDirector::get()->getWinSize();
+        addStripedBackground(this);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        addChild(menu, 10);
+
+        auto back = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_01_001.png"
+        );
+
+        if (back) {
+            auto button = CCMenuItemSpriteExtra::create(
+                back, this, menu_selector(RoomBrowserLayer::onBack)
+            );
+            button->setPosition({25.f, size.height - 25.f});
+            menu->addChild(button);
+        }
+
+        auto title = CCLabelBMFont::create(
+            "Player's Room", "bigFont.fnt"
+        );
+        title->setScale(0.8f);
+        title->setPosition({size.width / 2.f, size.height - 35.f});
+        addChild(title, 5);
+
+        m_scroll = ScrollLayer::create({370.f, 195.f});
+        m_scroll->setPosition({
+            (size.width - 370.f) / 2.f,
+            size.height * 0.25f
         });
+        addChild(m_scroll, 3);
+
+        m_emptyState = CCNode::create();
+        addChild(m_emptyState, 4);
+
+        auto emptyLabel = CCLabelBMFont::create(
+            "NO ROOMS WERE CREATED\nOR YOU HAVE NO INTERNET",
+            "bigFont.fnt"
+        );
+        emptyLabel->setAlignment(kCCTextAlignmentCenter);
+        emptyLabel->setScale(0.58f);
+        emptyLabel->setPosition({
+            size.width / 2.f,
+            size.height * 0.5f
+        });
+        m_emptyState->addChild(emptyLabel);
+
+        showEmptyMessage(true);
+
+        auto refresh = CCSprite::createWithSpriteFrameName(
+            "GJ_updateBtn_001.png"
+        );
+
+        if (refresh) {
+            auto button = CCMenuItemSpriteExtra::create(
+                refresh, this,
+                menu_selector(RoomBrowserLayer::onRefresh)
+            );
+            button->setPosition({
+                size.width - 35.f,
+                size.height - 35.f
+            });
+            menu->addChild(button);
+        }
+
+        fetchRooms();
+        return true;
     }
 
 public:
-    static CreateRoomLayer* create() {
-        auto ret = new CreateRoomLayer();
-        if (ret && ret->init()) { ret->autorelease(); return ret; }
+    static RoomBrowserLayer* create() {
+        auto ret = new RoomBrowserLayer();
+
+        if (ret && ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+
         CC_SAFE_DELETE(ret);
         return nullptr;
     }
@@ -201,116 +302,330 @@ public:
     }
 };
 
-class RoomBrowserLayer : public CCLayer {
+class CreateRoomLayer : public CCLayer {
 protected:
-    ScrollLayer* m_scroll = nullptr;
-    CCNode* m_emptyStateNode = nullptr;
-    CCLayerColor* m_loadingOverlay = nullptr;
-    CCLabelBMFont* m_loadingText = nullptr;
-    std::vector<RoomInfo> m_rooms;
-    TaskHolder<web::WebResponse> m_listener;
-    bool m_isJoining = false;
+    int m_levelID = 1;
+    std::string m_levelName = "Stereo Madness";
+
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
+    }
+
+    void onPrev(CCObject*) {
+        m_levelID = m_levelID <= 1 ? 21 : m_levelID - 1;
+        updateLevel();
+    }
+
+    void onNext(CCObject*) {
+        m_levelID = m_levelID >= 21 ? 1 : m_levelID + 1;
+        updateLevel();
+    }
+
+    void updateLevel() {
+        auto level = GameLevelManager::get()->getMainLevel(
+            m_levelID, false
+        );
+
+        m_levelName = level
+            ? std::string(level->m_levelName)
+            : "Stereo Madness";
+    }
+
+    void onCreate(CCObject*) {
+        auto gm = GameManager::get();
+
+        std::string name = GJAccountManager::get()->m_username;
+        if (name.empty()) name = "Player";
+
+        RoomInfo room;
+        room.id = "room-" + std::to_string(std::time(nullptr));
+        room.playerName = name + "'s room";
+        room.levelName = m_levelName;
+        room.levelID = m_levelID;
+        room.cubeID = gm->getPlayerFrame();
+        room.color1 = gm->getPlayerColor();
+        room.color2 = gm->getPlayerColor2();
+
+        g_localRooms.push_back(room);
+
+        matjson::Value body = matjson::Value::object();
+        body["id"] = room.id;
+        body["playerName"] = room.playerName;
+        body["levelName"] = room.levelName;
+        body["levelID"] = room.levelID;
+        body["cubeID"] = room.cubeID;
+        body["color1"] = room.color1;
+        body["color2"] = room.color2;
+
+        auto request = web::WebRequest();
+        request.bodyJSON(body);
+
+        CCDirector::get()->replaceScene(
+            RoomBrowserLayer::scene()
+        );
+
+        TaskHolder<web::WebResponse> holder;
+        holder.spawn(
+            request.post(SERVER_URL + "/create"),
+            [](web::WebResponse) {}
+        );
+    }
 
     bool init() override {
         if (!CCLayer::init()) return false;
-        auto winSize = CCDirector::get()->getWinSize();
+
+        auto size = CCDirector::get()->getWinSize();
         addStripedBackground(this);
 
         auto menu = CCMenu::create();
-        menu->setPosition({0.f, 0.f});
-        this->addChild(menu, 10);
+        menu->setPosition({0, 0});
+        addChild(menu, 10);
 
-        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(RoomBrowserLayer::onBack));
-        backBtn->setPosition({25.f, winSize.height - 25.f});
-        menu->addChild(backBtn);
-
-        m_scroll = ScrollLayer::create({370.f, 195.f});
-        m_scroll->setPosition({(winSize.width - 370.f) / 2.f, winSize.height * 0.25f});
-        this->addChild(m_scroll, 3);
-
-        m_emptyStateNode = CCNode::create();
-        m_emptyStateNode->setVisible(false);
-        this->addChild(m_emptyStateNode, 4);
-
-        auto emptyLabel = CCLabelBMFont::create(
-            "NO ROOMS WERE CREATED\nOR YOU HAVE NO INTERNET",
-            "bigFont.fnt"
+        auto back = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_01_001.png"
         );
-        emptyLabel->setAlignment(kCCTextAlignmentCenter);
-        emptyLabel->setScale(0.58f);
-        emptyLabel->setPosition({winSize.width / 2.f, winSize.height * 0.5f});
-        m_emptyStateNode->addChild(emptyLabel);
 
-        if (auto downSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_02_001.png")) {
-            downSpr->setRotation(-90.f);
-            downSpr->setColor({0, 215, 255});
-            downSpr->setScale(0.85f);
-
-            auto scrollDownBtn = CCMenuItemSpriteExtra::create(downSpr, this, menu_selector(RoomBrowserLayer::onScrollDown));
-            scrollDownBtn->setPosition({winSize.width / 2.f, winSize.height * 0.14f});
-            menu->addChild(scrollDownBtn);
+        if (back) {
+            auto button = CCMenuItemSpriteExtra::create(
+                back, this, menu_selector(CreateRoomLayer::onBack)
+            );
+            button->setPosition({25.f, size.height - 25.f});
+            menu->addChild(button);
         }
 
-        auto refreshSpr = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png");
-        auto refreshBtn = CCMenuItemSpriteExtra::create(refreshSpr, this, menu_selector(RoomBrowserLayer::onRefresh));
-        refreshBtn->setPosition({winSize.width - 35.f, winSize.height - 35.f});
-        menu->addChild(refreshBtn);
+        auto title = CCLabelBMFont::create(
+            "Create Room", "bigFont.fnt"
+        );
+        title->setScale(0.8f);
+        title->setPosition({size.width / 2.f, size.height - 35.f});
+        addChild(title, 5);
 
-        m_loadingOverlay = CCLayerColor::create({0, 0, 0, 150});
-        m_loadingOverlay->setVisible(false);
-        this->addChild(m_loadingOverlay, 50);
+        auto gm = GameManager::get();
+        auto player = SimplePlayer::create(gm->getPlayerFrame());
+        player->setColor(gm->colorForIdx(gm->getPlayerColor()));
+        player->setSecondColor(gm->colorForIdx(gm->getPlayerColor2()));
+        player->setScale(1.4f);
+        player->setPosition({size.width / 2.f, size.height * 0.62f});
+        addChild(player, 5);
 
-        auto circle = LoadingCircle::create();
-        circle->setParentLayer(m_loadingOverlay);
-        circle->show();
+        auto left = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_03_001.png"
+        );
 
-        m_loadingText = CCLabelBMFont::create("LOADING...", "bigFont.fnt");
-        m_loadingText->setScale(0.6f);
-        m_loadingText->setPosition({winSize.width / 2.f, winSize.height / 2.f - 45.f});
-        m_loadingOverlay->addChild(m_loadingText, 10);
+        auto right = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_03_001.png"
+        );
 
-        this->fetchRooms();
+        if (left) {
+            auto button = CCMenuItemSpriteExtra::create(
+                left, this, menu_selector(CreateRoomLayer::onPrev)
+            );
+            button->setPosition({
+                size.width / 2.f - 120.f,
+                size.height * 0.62f
+            });
+            menu->addChild(button);
+        }
+
+        if (right) {
+            right->setFlipX(true);
+            auto button = CCMenuItemSpriteExtra::create(
+                right, this, menu_selector(CreateRoomLayer::onNext)
+            );
+            button->setPosition({
+                size.width / 2.f + 120.f,
+                size.height * 0.62f
+            });
+            menu->addChild(button);
+        }
+
+        auto label = CCLabelBMFont::create(
+            "Stereo Madness", "bigFont.fnt"
+        );
+        label->setScale(0.55f);
+        label->setPosition({
+            size.width / 2.f,
+            size.height * 0.48f
+        });
+        addChild(label, 5);
+
+        auto createSprite = ButtonSprite::create(
+            "Create Room", "bigFont.fnt",
+            "GJ_button_01.png", 0.85f
+        );
+
+        auto createButton = CCMenuItemSpriteExtra::create(
+            createSprite, this,
+            menu_selector(CreateRoomLayer::onCreate)
+        );
+        createButton->setPosition({
+            size.width / 2.f,
+            size.height * 0.26f
+        });
+        menu->addChild(createButton);
+
         return true;
     }
 
-    void fetchRooms() {
-        if (m_loadingOverlay) {
-            m_loadingText->setString("LOADING...");
-            m_loadingOverlay->setVisible(true);
+public:
+    static CreateRoomLayer* create() {
+        auto ret = new CreateRoomLayer();
+
+        if (ret && ret->init()) {
+            ret->autorelease();
+            return ret;
         }
 
-        auto req = web::WebRequest();
-        m_listener.spawn(req.get(SERVER_URL + "/rooms"), [this](web::WebResponse res) {
-            if (m_loadingOverlay) m_loadingOverlay->setVisible(false);
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
 
-            m_rooms.clear();
+    static CCScene* scene() {
+        auto scene = CCScene::create();
+        scene->addChild(create());
+        return scene;
+    }
+};
 
-            auto getStringField = [](matjson::Value const& obj, char const* key, std::string const& fallback) -> std::string {
-                if (!obj.contains(key)) return fallback;
-                auto val = obj[key];
-                if (val.isString()) {
-                    if (auto s = val.asString(); s.isOk()) return s.unwrap();
-                }
-                return fallback;
-            };
+class MultiplayerLayer : public CCLayer {
+protected:
+    void onPlay(CCObject*) {
+        CCDirector::get()->pushScene(
+            RoomBrowserLayer::scene()
+        );
+    }
 
-            auto getIntField = [](matjson::Value const& obj, char const* key, int fallback) -> int {
-                if (!obj.contains(key)) return fallback;
-                auto val = obj[key];
-                if (val.isNumber()) {
-                    if (auto n = val.asInt(); n.isOk()) return static_cast<int>(n.unwrap());
-                }
-                return fallback;
-            };
+    void onCreate(CCObject*) {
+        CCDirector::get()->pushScene(
+            CreateRoomLayer::scene()
+        );
+    }
 
-            if (res.ok()) {
-                if (auto jsonRes = res.json(); jsonRes.isOk()) {
-                    auto json = jsonRes.unwrap();
-                    if (json.isArray()) {
-                        if (auto arrRes = json.asArray(); arrRes.isOk()) {
-                            for (auto const& item : arrRes.unwrap()) {
-                                RoomInfo room;
-                                room.id = getStringField(item, "id", "");
-                                room.playerName = getStringField(item, "playerName", "Player's room");
-                                room.levelName = getStringField(item, "levelName",
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
+    }
+
+    bool init() override {
+        if (!CCLayer::init()) return false;
+
+        auto size = CCDirector::get()->getWinSize();
+        addStripedBackground(this);
+
+        auto title = CCLabelBMFont::create(
+            "MULTIPLAYER", "bigFont.fnt"
+        );
+        title->setScale(0.9f);
+        title->setPosition({
+            size.width / 2.f,
+            size.height * 0.78f
+        });
+        addChild(title, 5);
+
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        addChild(menu, 10);
+
+        auto playSprite = ButtonSprite::create(
+            "Play", "bigFont.fnt", "GJ_button_01.png", 0.9f
+        );
+
+        auto play = CCMenuItemSpriteExtra::create(
+            playSprite, this,
+            menu_selector(MultiplayerLayer::onPlay)
+        );
+        play->setPosition({
+            size.width / 2.f,
+            size.height * 0.52f
+        });
+        menu->addChild(play);
+
+        auto createSprite = ButtonSprite::create(
+            "Create", "bigFont.fnt", "GJ_button_01.png", 0.9f
+        );
+
+        auto create = CCMenuItemSpriteExtra::create(
+            createSprite, this,
+            menu_selector(MultiplayerLayer::onCreate)
+        );
+        create->setPosition({
+            size.width / 2.f,
+            size.height * 0.37f
+        });
+        menu->addChild(create);
+
+        auto backSprite = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_01_001.png"
+        );
+
+        if (backSprite) {
+            auto back = CCMenuItemSpriteExtra::create(
+                backSprite, this,
+                menu_selector(MultiplayerLayer::onBack)
+            );
+            back->setPosition({
+                25.f,
+                size.height - 25.f
+            });
+            menu->addChild(back);
+        }
+
+        return true;
+    }
+
+public:
+    static MultiplayerLayer* create() {
+        auto ret = new MultiplayerLayer();
+
+        if (ret && ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+
+    static CCScene* scene() {
+        auto scene = CCScene::create();
+        scene->addChild(create());
+        return scene;
+    }
+};
+
+class $modify(MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+
+        auto winSize = CCDirector::get()->getWinSize();
+
+        auto sprite = CCSprite::createWithSpriteFrameName(
+            "GJ_playBtn2_001.png"
+        );
+
+        if (!sprite) return true;
+
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(MenuLayer::onMultiplayer)
+        );
+
+        button->setScale(0.65f);
+        button->setPosition({
+            winSize.width - 35.f,
+            winSize.height / 2.f
+        });
+
+        if (auto menu = this->getChildByID("main-menu")) {
+            menu->addChild(button);
+        }
+
+        return true;
+    }
+
+    void onMultiplayer(CCObject*) {
+        CCDirector::get()->pushScene(
+            MultiplayerLayer::scene()
+        );
+    }
+};
