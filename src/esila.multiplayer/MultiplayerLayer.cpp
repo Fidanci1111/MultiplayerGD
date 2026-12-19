@@ -1,3 +1,4 @@
+
 #include <Geode/Geode.hpp>
 #include "RoomBrowserLayer.hpp"
 #include "CreateRoomLayer.hpp"
@@ -7,15 +8,11 @@ using namespace geode::prelude;
 class MultiplayerHomeLayer : public CCLayer {
 protected:
     void onPlay(CCObject*) {
-        CCDirector::get()->pushScene(
-            RoomBrowserLayer::scene()
-        );
+        CCDirector::get()->pushScene(RoomBrowserLayer::scene());
     }
 
     void onCreate(CCObject*) {
-        CCDirector::get()->pushScene(
-            CreateRoomLayer::scene()
-        );
+        CCDirector::get()->pushScene(CreateRoomLayer::scene());
     }
 
     void onBack(CCObject*) {
@@ -27,9 +24,7 @@ protected:
 
         auto size = CCDirector::get()->getWinSize();
 
-        auto bg = CCLayerColor::create(
-            {0, 110, 255, 255}
-        );
+        auto bg = CCLayerColor::create({0, 110, 255, 255});
         addChild(bg, -10);
 
         auto title = CCLabelBMFont::create(
@@ -42,7 +37,6 @@ protected:
             size.width / 2.f,
             size.height * 0.78f
         });
-
         addChild(title);
 
         auto menu = CCMenu::create();
@@ -73,10 +67,9 @@ protected:
         });
         menu->addChild(create);
 
-        auto backSprite =
-            CCSprite::createWithSpriteFrameName(
-                "GJ_arrow_01_001.png"
-            );
+        auto backSprite = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_01_001.png"
+        );
 
         if (backSprite) {
             auto back = CCMenuItemSpriteExtra::create(
@@ -115,3 +108,8 @@ public:
         return scene;
     }
 };
+
+// This function is called by main.cpp
+cocos2d::CCScene* createMultiplayerScene() {
+    return MultiplayerHomeLayer::scene();
+}
