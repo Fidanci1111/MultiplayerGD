@@ -1,3 +1,6 @@
+Fair call—that one is 100% on me. CCMenuItemSpriteExtra does not have a setCallback(...) method in Geode (that's why Clang flagged every single one of those calls).
+In Geode, the standard way to bind a lambda/callback to a CCMenuItemSpriteExtra is CCMenuItemExt::create or menu_selector on a real member function (with a CCObject* parameter). Since you already know menu_selector works in your earlier build when the syntax around it is valid, using proper CCObject* member handlers—or CCMenuItemSpriteExtra::create(spr, this, menu_selector(...))—fixes all 12 errors cleanly.
+Here is the full src/main.cpp with setCallback completely removed and replaced by real member handlers:
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
@@ -60,10 +63,7 @@ protected:
         this->addChild(menu, 10);
 
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, nullptr);
-        backBtn->setCallback([](CCObject*) {
-            CCDirector::get()->popScene();
-        });
+        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(CreateRoomLayer::onBack));
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
@@ -104,29 +104,18 @@ protected:
         cardSpr->addChild(m_levelLabel);
 
         auto leftSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
-        auto leftBtn = CCMenuItemSpriteExtra::create(leftSpr, this, nullptr);
-        leftBtn->setCallback([this](CCObject*) {
-            m_selectedLevelID = (m_selectedLevelID <= 1) ? 21 : (m_selectedLevelID - 1);
-            this->updateLevelDisplay();
-        });
+        auto leftBtn = CCMenuItemSpriteExtra::create(leftSpr, this, menu_selector(CreateRoomLayer::onPrevLevel));
         leftBtn->setPosition({winSize.width / 2.f - 205.f, winSize.height * 0.62f});
         menu->addChild(leftBtn);
 
         auto rightSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
         rightSpr->setFlipX(true);
-        auto rightBtn = CCMenuItemSpriteExtra::create(rightSpr, this, nullptr);
-        rightBtn->setCallback([this](CCObject*) {
-            m_selectedLevelID = (m_selectedLevelID >= 21) ? 1 : (m_selectedLevelID + 1);
-            this->updateLevelDisplay();
-        });
+        auto rightBtn = CCMenuItemSpriteExtra::create(rightSpr, this, menu_selector(CreateRoomLayer::onNextLevel));
         rightBtn->setPosition({winSize.width / 2.f + 205.f, winSize.height * 0.62f});
         menu->addChild(rightBtn);
 
         auto startSpr = ButtonSprite::create("Create Room", "bigFont.fnt", "GJ_button_01.png", 0.85f);
-        auto startBtn = CCMenuItemSpriteExtra::create(startSpr, this, nullptr);
-        startBtn->setCallback([this](CCObject*) {
-            this->startCreateRoom();
-        });
+        auto startBtn = CCMenuItemSpriteExtra::create(startSpr, this, menu_selector(CreateRoomLayer::onConfirmCreate));
         startBtn->setPosition({winSize.width / 2.f, winSize.height * 0.26f});
         menu->addChild(startBtn);
         return true;
@@ -138,7 +127,21 @@ protected:
         if (m_levelLabel) m_levelLabel->setString(("(Level: " + m_selectedLevelName + ")").c_str());
     }
 
-    void startCreateRoom() {
+    void onPrevLevel(CCObject*) {
+        m_selectedLevelID = (m_selectedLevelID <= 1) ? 21 : (m_selectedLevelID - 1);
+        this->updateLevelDisplay();
+    }
+
+    void onNextLevel(CCObject*) {
+        m_selectedLevelID = (m_selectedLevelID >= 21) ? 1 : (m_selectedLevelID + 1);
+        this->updateLevelDisplay();
+    }
+
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
+    }
+
+    void onConfirmCreate(CCObject*) {
         auto winSize = CCDirector::get()->getWinSize();
         if (!m_loadingOverlay) {
             m_loadingOverlay = CCLayerColor::create({0, 0, 0, 175});
@@ -221,10 +224,7 @@ protected:
         this->addChild(menu, 10);
 
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, nullptr);
-        backBtn->setCallback([](CCObject*) {
-            CCDirector::get()->popScene();
-        });
+        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(RoomBrowserLayer::onBack));
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
@@ -250,21 +250,13 @@ protected:
             downSpr->setColor({0, 215, 255});
             downSpr->setScale(0.85f);
 
-            auto scrollDownBtn = CCMenuItemSpriteExtra::create(downSpr, this, nullptr);
-            scrollDownBtn->setCallback([this](CCObject*) {
-                if (!m_scroll) return;
-                float curY = m_scroll->m_contentLayer->getPositionY();
-                m_scroll->m_contentLayer->setPositionY(curY - 84.f);
-            });
+            auto scrollDownBtn = CCMenuItemSpriteExtra::create(downSpr, this, menu_selector(RoomBrowserLayer::onScrollDown));
             scrollDownBtn->setPosition({winSize.width / 2.f, winSize.height * 0.14f});
             menu->addChild(scrollDownBtn);
         }
 
         auto refreshSpr = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png");
-        auto refreshBtn = CCMenuItemSpriteExtra::create(refreshSpr, this, nullptr);
-        refreshBtn->setCallback([this](CCObject*) {
-            this->fetchRooms();
-        });
+        auto refreshBtn = CCMenuItemSpriteExtra::create(refreshSpr, this, menu_selector(RoomBrowserLayer::onRefresh));
         refreshBtn->setPosition({winSize.width - 35.f, winSize.height - 35.f});
         menu->addChild(refreshBtn);
 
@@ -407,10 +399,8 @@ protected:
             content->addChild(sub, 2);
 
             auto joinSpr = ButtonSprite::create("Join", "bigFont.fnt", "GJ_button_01.png", 0.7f);
-            auto joinBtn = CCMenuItemSpriteExtra::create(joinSpr, this, nullptr);
-            joinBtn->setCallback([this, i](CCObject*) {
-                this->joinRoomAt(i);
-            });
+            auto joinBtn = CCMenuItemSpriteExtra::create(joinSpr, this, menu_selector(RoomBrowserLayer::onJoinRoom));
+            joinBtn->setTag(static_cast<int>(i));
             joinBtn->setPosition({315.f, y});
             menu->addChild(joinBtn);
         }
@@ -418,8 +408,12 @@ protected:
         m_scroll->moveToTop();
     }
 
-    void joinRoomAt(size_t idx) {
-        if (m_isJoining || idx >= m_rooms.size()) return;
+    void onJoinRoom(CCObject* sender) {
+        if (m_isJoining) return;
+        auto btn = static_cast<CCMenuItemSpriteExtra*>(sender);
+        size_t idx = static_cast<size_t>(btn->getTag());
+        if (idx >= m_rooms.size()) return;
+
         m_isJoining = true;
         int levelID = m_rooms[idx].levelID;
 
@@ -428,6 +422,20 @@ protected:
             CCDirector::get()->replaceScene(LevelInfoLayer::scene(level, false));
         }
         m_isJoining = false;
+    }
+
+    void onScrollDown(CCObject*) {
+        if (!m_scroll) return;
+        float curY = m_scroll->m_contentLayer->getPositionY();
+        m_scroll->m_contentLayer->setPositionY(curY - 84.f);
+    }
+
+    void onRefresh(CCObject*) {
+        this->fetchRooms();
+    }
+
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
     }
 
 public:
@@ -457,30 +465,33 @@ protected:
         this->addChild(menu, 10);
 
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, nullptr);
-        backBtn->setCallback([](CCObject*) {
-            CCDirector::get()->popScene();
-        });
+        auto backBtn = CCMenuItemSpriteExtra::create(backSpr, this, menu_selector(MultiplayerHubLayer::onBack));
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
 
         auto playSpr = ButtonSprite::create("Play", "bigFont.fnt", "GJ_button_01.png", 1.0f);
-        auto playBtn = CCMenuItemSpriteExtra::create(playSpr, this, nullptr);
-        playBtn->setCallback([](CCObject*) {
-            CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, RoomBrowserLayer::scene()));
-        });
+        auto playBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(MultiplayerHubLayer::onPlay));
         playBtn->setPosition({winSize.width * 0.32f, winSize.height * 0.52f});
         menu->addChild(playBtn);
 
         auto createSpr = ButtonSprite::create("Create", "bigFont.fnt", "GJ_button_02.png", 1.0f);
-        auto createBtn = CCMenuItemSpriteExtra::create(createSpr, this, nullptr);
-        createBtn->setCallback([](CCObject*) {
-            CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, CreateRoomLayer::scene()));
-        });
+        auto createBtn = CCMenuItemSpriteExtra::create(createSpr, this, menu_selector(MultiplayerHubLayer::onCreate));
         createBtn->setPosition({winSize.width * 0.68f, winSize.height * 0.52f});
         menu->addChild(createBtn);
 
         return true;
+    }
+
+    void onPlay(CCObject*) {
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, RoomBrowserLayer::scene()));
+    }
+
+    void onCreate(CCObject*) {
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, CreateRoomLayer::scene()));
+    }
+
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
     }
 
 public:
@@ -503,10 +514,7 @@ class $modify(MyMenuLayer, MenuLayer) {
         if (!MenuLayer::init()) return false;
 
         auto spr = ButtonSprite::create("MULTIPLAYER", "bigFont.fnt", "GJ_button_01.png", 0.65f);
-        auto btn = CCMenuItemSpriteExtra::create(spr, this, nullptr);
-        btn->setCallback([](CCObject*) {
-            CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, MultiplayerHubLayer::scene()));
-        });
+        auto btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(MyMenuLayer::onMultiplayer));
         btn->setID("multiplayer-btn"_spr);
 
         if (auto menu = this->getChildByID("bottom-menu")) {
@@ -515,4 +523,9 @@ class $modify(MyMenuLayer, MenuLayer) {
         }
         return true;
     }
+
+    void onMultiplayer(CCObject*) {
+        CCDirector::get()->pushScene(CCTransitionFade::create(0.35f, MultiplayerHubLayer::scene()));
+    }
 };
+
