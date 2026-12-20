@@ -4,7 +4,6 @@
 
 using namespace geode::prelude;
 
-// Function implemented in MultiplayerLayer.cpp
 cocos2d::CCScene* createMultiplayerScene();
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
@@ -13,31 +12,22 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
             return false;
         }
 
-    auto sprite = CCSprite::create(
-    "mainmenubutton.png"_spr
-);
+        auto winSize = CCDirector::get()->getWinSize();
 
-if (!sprite) {
-    return true;
-}
+        auto sprite = CCSprite::create(
+            "mainmenubutton.png"_spr
+        );
 
         if (!sprite) {
+            log::error("Could not load mainmenubutton.png");
             return true;
         }
 
-    auto sprite = CCSprite::create(
-    "mainmenubutton.png"_spr
-);
-
-if (!sprite) {
-    return true;
-}
-
-auto button = CCMenuItemSpriteExtra::create(
-    sprite,
-    this,
-    menu_selector(MultiplayerMenuLayer::onMultiplayer)
-);
+        auto button = CCMenuItemSpriteExtra::create(
+            sprite,
+            this,
+            menu_selector(MultiplayerMenuLayer::onMultiplayer)
+        );
 
         button->setScale(0.65f);
         button->setPosition({
