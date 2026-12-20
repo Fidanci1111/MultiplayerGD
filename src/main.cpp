@@ -1,3 +1,4 @@
+
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
@@ -8,70 +9,84 @@ protected:
     bool init() override {
         if (!CCLayer::init()) return false;
 
-        auto winSize = cocos2d::CCDirector::get()->getWinSize();
+        auto winSize = CCDirector::get()->getWinSize();
 
-        // 1. Background image (no "esila.multiplayer/" prefix needed with _spr!)
-        auto bg = cocos2d::CCSprite::create("MultiplayerBG.png"_spr);
+        // Background
+        auto bg = CCSprite::create("MultiplayerBG.png"_spr);
         if (bg) {
             bg->setPosition(winSize / 2);
             bg->setScaleX(winSize.width / bg->getContentSize().width);
             bg->setScaleY(winSize.height / bg->getContentSize().height);
-            this->addChild(bg, -1);
+            addChild(bg, -1);
         }
 
-        auto menu = cocos2d::CCMenu::create();
+        auto menu = CCMenu::create();
         menu->setPosition({0, 0});
-        this->addChild(menu);
+        addChild(menu);
 
-        // 2. Top-left Back button
-        auto backSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(
-            backSpr,
-            this,
-            menu_selector(GDMultiplayerLayer::onBack)
+        // Back button
+        auto backSpr = CCSprite::createWithSpriteFrameName(
+            "GJ_arrow_01_001.png"
         );
-        backBtn->setPosition({25.f, winSize.height - 25.f});
-        menu->addChild(backBtn);
 
-        // 3. "Play" pill button
-        auto playSpr = cocos2d::CCSprite::create("Playbutton.png"_spr);
+        if (backSpr) {
+            auto backBtn = CCMenuItemSpriteExtra::create(
+                backSpr, this,
+                menu_selector(GDMultiplayerLayer::onBack)
+            );
+            backBtn->setPosition({
+                25.f, winSize.height - 25.f
+            });
+            menu->addChild(backBtn);
+        }
+
+        // Play button
+        auto playSpr = CCSprite::create("Playbutton.png"_spr);
         if (playSpr) {
             playSpr->setScale(0.45f);
             auto playBtn = CCMenuItemSpriteExtra::create(
-                playSpr,
-                this,
+                playSpr, this,
                 menu_selector(GDMultiplayerLayer::onPlay)
             );
-            playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.64f});
+            playBtn->setPosition({
+                winSize.width * 0.28f,
+                winSize.height * 0.64f
+            });
             menu->addChild(playBtn);
         }
 
-        // 4. "Create" pill button
-        auto createSpr = cocos2d::CCSprite::create("Createbutton.png"_spr);
+        // Create button
+        auto createSpr = CCSprite::create("Createbutton.png"_spr);
         if (createSpr) {
             createSpr->setScale(0.45f);
             auto createBtn = CCMenuItemSpriteExtra::create(
-                createSpr,
-                this,
+                createSpr, this,
                 menu_selector(GDMultiplayerLayer::onCreate)
             );
-            createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.24f});
+            createBtn->setPosition({
+                winSize.width * 0.28f,
+                winSize.height * 0.24f
+            });
             menu->addChild(createBtn);
         }
 
         return true;
     }
 
-    void onPlay(cocos2d::CCObject* sender) {
-        FLAlertLayer::create("Play", "Play button clicked!", "OK")->show();
+    void onPlay(CCObject*) {
+        FLAlertLayer::create(
+            "Play", "Play button clicked!", "OK"
+        )->show();
     }
 
-    void onCreate(cocos2d::CCObject* sender) {
-        FLAlertLayer::create("Create", "Create button clicked!", "OK")->show();
+    void onCreate(CCObject*) {
+        FLAlertLayer::create(
+            "Create", "Create button clicked!", "OK"
+        )->show();
     }
 
-    void onBack(cocos2d::CCObject* sender) {
-        cocos2d::CCDirector::get()->popScene();
+    void onBack(CCObject*) {
+        CCDirector::get()->popScene();
     }
 
 public:
@@ -90,26 +105,36 @@ class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
 
-        if (auto menu = this->getChildByID("bottom-menu")) {
-            auto spr = cocos2d::CCSprite::create("MainMenuButton.png"_spr);
+        auto menu = this->getChildByID("bottom-menu");
+
+        if (menu) {
+            auto spr = CCSprite::create("MainMenuButton.png"_spr);
+
             if (spr) {
+                spr->setScale(0.65f);
+
                 auto btn = CCMenuItemSpriteExtra::create(
                     spr,
                     this,
                     menu_selector(MyMenuLayer::onMultiplayer)
                 );
-                btn->setID("multiplayer-button"_spr);
+
+                btn->setID("multiplayer-button");
                 menu->addChild(btn);
                 menu->updateLayout();
+            } else {
+                log::error("Could not load MainMenuButton.png");
             }
+        } else {
+            log::error("Could not find bottom-menu");
         }
 
         return true;
     }
 
-    void onMultiplayer(cocos2d::CCObject* sender) {
-        auto scene = cocos2d::CCScene::create();
+    void onMultiplayer(CCObject*) {
+        auto scene = CCScene::create();
         scene->addChild(GDMultiplayerLayer::create());
-        cocos2d::CCDirector::get()->pushScene(scene);
+        CCDirector::get()->pushScene(scene);
     }
 };
