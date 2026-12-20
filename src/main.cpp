@@ -23,11 +23,19 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
             return true;
         }
 
-        auto button = CCMenuItemSpriteExtra::create(
-            sprite,
-            this,
-            menu_selector(MultiplayerMenuLayer::onMultiplayer)
-        );
+    auto sprite = CCSprite::create(
+    "mainmenubutton.png"_spr
+);
+
+if (!sprite) {
+    return true;
+}
+
+auto button = CCMenuItemSpriteExtra::create(
+    sprite,
+    this,
+    menu_selector(MultiplayerMenuLayer::onMultiplayer)
+);
 
         button->setScale(0.65f);
         button->setPosition({
