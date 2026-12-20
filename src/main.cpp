@@ -4,10 +4,8 @@
 
 using namespace geode::prelude;
 
-// Implemented in MultiplayerLayer.cpp
-cocos2d::CCScene* createMultiplayerScene() {
-    return MultiplayerHomeLayer::scene();
-}
+// Function implemented in MultiplayerLayer.cpp
+cocos2d::CCScene* createMultiplayerScene();
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
     bool init() {
@@ -22,7 +20,6 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
         );
 
         if (!sprite) {
-            log::error("Multiplayer button sprite could not be loaded");
             return true;
         }
 
@@ -40,20 +37,16 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
 
         if (auto menu = this->getChildByID("main-menu")) {
             menu->addChild(button);
-        } else {
-            log::error("Main menu node not found");
         }
 
         return true;
     }
 
-    void onMultiplayer(cocos2d::CCObject* sender) {
+    void onMultiplayer(CCObject*) {
         auto scene = createMultiplayerScene();
 
         if (scene) {
             CCDirector::get()->pushScene(scene);
-        } else {
-            log::error("Could not create multiplayer scene");
         }
     }
 };
