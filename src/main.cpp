@@ -4,9 +4,11 @@
 
 using namespace geode::prelude;
 
+// Function from MultiplayerLayer.cpp
 cocos2d::CCScene* createMultiplayerScene();
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
+
     bool init() {
         if (!MenuLayer::init()) {
             return false;
@@ -14,6 +16,7 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
 
         auto winSize = CCDirector::get()->getWinSize();
 
+        // Load your custom button image
         auto sprite = CCSprite::create(
             "mainmenubutton.png"_spr
         );
@@ -23,6 +26,7 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
             return true;
         }
 
+        // Create the multiplayer button
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
@@ -30,14 +34,18 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
         );
 
         button->setScale(0.65f);
+
         button->setPosition({
             winSize.width - 35.f,
             winSize.height / 2.f
         });
 
-        if (auto menu = this->getChildByID("main-menu")) {
-            menu->addChild(button);
-        }
+        // Create a separate menu
+        auto menu = CCMenu::create();
+        menu->setPosition({0, 0});
+        this->addChild(menu);
+
+        menu->addChild(button);
 
         return true;
     }
