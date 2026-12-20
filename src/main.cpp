@@ -13,11 +13,13 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
             return false;
         }
 
-        auto winSize = CCDirector::get()->getWinSize();
+    auto sprite = CCSprite::create(
+    "mainmenubutton.png"_spr
+);
 
-        auto sprite = CCSprite::createWithSpriteFrameName(
-            "GJ_playBtn2_001.png"
-        );
+if (!sprite) {
+    return true;
+}
 
         if (!sprite) {
             return true;
