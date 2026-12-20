@@ -295,3 +295,15 @@ class $modify(MyMenuLayer, MenuLayer) {
             mpBtn->setID("multiplayer-button"_spr);
 
             bottomMenu->addChild(mpBtn);
+            bottomMenu->updateLayout();
+        }
+
+        return true;
+    }
+
+    void onMultiplayer(CCObject*) {
+        CCDirector::sharedDirector()->pushScene(
+            CCTransitionFade::create(0.5f, EsilaMultiplayerLayer::scene())
+        );
+    }
+};
