@@ -1,23 +1,22 @@
 {
-	"geode": "6.0.0",
+	"geode": "6.1.0",
 	"gd": {
 		"ios": "2.2091"
 	},
-	"id": "esila.multiplayer",
-	"name": "MultiplayerGD",
-	"version": "1.0.0",
-	"developer": "Esila",
-	"description": "A Multiplayer with Trails for Geometry Dash",
-	"dependencies": {
-		"geode.node-ids": ">=1.24.0"
-	},
+	"version": "v1.0.0",
+	"id": "esilagd.multiplayer",
+	"name": "Multiplayer",
+	"developer": "EsilaGD",
+	"description": "A Custom Geometry Dash Multiplayer mod by EsilaGD.",
 	"resources": {
+		"sprites": [
+			"resources/Createbutton.png",
+			"resources/MainMenuButton.png",
+			"resources/MultiplayerBG.png",
+			"resources/Playbutton.png"
+		],
 		"files": [
-			"resources/esila.multiplayer/MainMenuButton.png",
-			"resources/esila.multiplayer/MultiplayerBG.png",
-			"resources/esila.multiplayer/Playbutton.png",
-			"resources/esila.multiplayer/Createbutton.png",
-			"resources/esila.multiplayer/MultiplayerMusic.mp3"
+			"resources/MultiplayerMusic.mp3"
 		]
 	}
 }
