@@ -4,7 +4,6 @@
 
 using namespace geode::prelude;
 
-// Function from MultiplayerLayer.cpp
 cocos2d::CCScene* createMultiplayerScene();
 
 class $modify(MultiplayerMenuLayer, MenuLayer) {
@@ -16,17 +15,16 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
 
         auto winSize = CCDirector::get()->getWinSize();
 
-        // Load your custom button image
+        // Load custom Multiplayer button
         auto sprite = CCSprite::create(
             "mainmenubutton.png"_spr
         );
 
         if (!sprite) {
-            log::error("Could not load mainmenubutton.png");
+            log::error("Failed to load Multiplayer button image!");
             return true;
         }
 
-        // Create the multiplayer button
         auto button = CCMenuItemSpriteExtra::create(
             sprite,
             this,
@@ -35,17 +33,20 @@ class $modify(MultiplayerMenuLayer, MenuLayer) {
 
         button->setScale(0.65f);
 
+        // Position near the right-side menu buttons
         button->setPosition({
-            winSize.width - 35.f,
-            winSize.height / 2.f
+            winSize.width - 85.f,
+            winSize.height * 0.5f
         });
 
-        // Create a separate menu
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        this->addChild(menu);
+        // Add to the original Geometry Dash menu
+        auto menu = this->getChildByID("main-menu");
 
-        menu->addChild(button);
+        if (menu) {
+            menu->addChild(button);
+        } else {
+            log::error("Could not find the original main-menu!");
+        }
 
         return true;
     }
