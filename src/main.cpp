@@ -15,7 +15,7 @@ CCSprite* createSafeSprite(const char* sprName, const char* fallbackFrame) {
 // ============================================================================
 // 1. ROOM BROWSER LAYER (Matches your Room Card & Loading Mockup)
 // ============================================================================
-class RoomBrowserLayer : public CCLayer {
+class EsilaRoomBrowserLayer : public CCLayer {
 protected:
     LoadingCircle* m_loadingCircle = nullptr;
     CCNode* m_cardsContainer = nullptr;
@@ -40,7 +40,7 @@ protected:
 
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
-            backSpr, this, menu_selector(RoomBrowserLayer::onBack)
+            backSpr, this, menu_selector(EsilaRoomBrowserLayer::onBack)
         );
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
@@ -62,7 +62,7 @@ protected:
         // Simulate loading delay of 0.8s before showing rooms
         this->runAction(CCSequence::create(
             CCDelayTime::create(0.8f),
-            CCCallFunc::create(this, callfunc_selector(RoomBrowserLayer::onRoomsLoaded)),
+            CCCallFunc::create(this, callfunc_selector(EsilaRoomBrowserLayer::onRoomsLoaded)),
             nullptr
         ));
 
@@ -124,8 +124,8 @@ protected:
     }
 
 public:
-    static RoomBrowserLayer* create() {
-        auto ret = new RoomBrowserLayer();
+    static EsilaRoomBrowserLayer* create() {
+        auto ret = new EsilaRoomBrowserLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
@@ -136,7 +136,7 @@ public:
 
     static CCScene* scene() {
         auto scene = CCScene::create();
-        scene->addChild(RoomBrowserLayer::create());
+        scene->addChild(EsilaRoomBrowserLayer::create());
         return scene;
     }
 };
@@ -144,7 +144,7 @@ public:
 // ============================================================================
 // 2. CREATE ROOM LAYER
 // ============================================================================
-class CreateRoomLayer : public CCLayer {
+class EsilaCreateRoomLayer : public CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
@@ -168,7 +168,7 @@ protected:
 
         auto backBtnSpr = ButtonSprite::create("BACK", "goldFont.fnt", "GJ_button_01.png", 0.8f);
         auto backBtn = CCMenuItemSpriteExtra::create(
-            backBtnSpr, this, menu_selector(CreateRoomLayer::onBack)
+            backBtnSpr, this, menu_selector(EsilaCreateRoomLayer::onBack)
         );
         backBtn->setPosition({winSize.width / 2, 45.f});
         menu->addChild(backBtn);
@@ -186,8 +186,8 @@ protected:
     }
 
 public:
-    static CreateRoomLayer* create() {
-        auto ret = new CreateRoomLayer();
+    static EsilaCreateRoomLayer* create() {
+        auto ret = new EsilaCreateRoomLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
@@ -198,7 +198,7 @@ public:
 
     static CCScene* scene() {
         auto scene = CCScene::create();
-        scene->addChild(CreateRoomLayer::create());
+        scene->addChild(EsilaCreateRoomLayer::create());
         return scene;
     }
 };
@@ -206,7 +206,7 @@ public:
 // ============================================================================
 // 3. MAIN MULTIPLAYER LAYER (Matches your Play / Create + Globe Mockup)
 // ============================================================================
-class MultiplayerLayer : public CCLayer {
+class EsilaMultiplayerLayer : public CCLayer {
 protected:
     bool init() override {
         if (!CCLayer::init()) return false;
@@ -231,7 +231,7 @@ protected:
         // Top-Left Green Back Arrow
         auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
         auto backBtn = CCMenuItemSpriteExtra::create(
-            backSpr, this, menu_selector(MultiplayerLayer::onBack)
+            backSpr, this, menu_selector(EsilaMultiplayerLayer::onBack)
         );
         backBtn->setPosition({25.f, winSize.height - 25.f});
         menu->addChild(backBtn);
@@ -239,7 +239,7 @@ protected:
         // Left Side: "Play" Custom Button
         auto playSpr = createSafeSprite("Playbutton.png"_spr, "GJ_playBtn2_001.png");
         auto playBtn = CCMenuItemSpriteExtra::create(
-            playSpr, this, menu_selector(MultiplayerLayer::onPlay)
+            playSpr, this, menu_selector(EsilaMultiplayerLayer::onPlay)
         );
         playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.62f});
         menu->addChild(playBtn);
@@ -247,7 +247,7 @@ protected:
         // Left Side: "Create" Custom Button
         auto createSpr = createSafeSprite("Createbutton.png"_spr, "GJ_createBtn_001.png");
         auto createBtn = CCMenuItemSpriteExtra::create(
-            createSpr, this, menu_selector(MultiplayerLayer::onCreate)
+            createSpr, this, menu_selector(EsilaMultiplayerLayer::onCreate)
         );
         createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.28f});
         menu->addChild(createBtn);
@@ -266,10 +266,9 @@ protected:
 
     void onPlay(CCObject*) {
         CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, RoomBrowserLayer::scene())
+            CCTransitionFade::create(0.5f, EsilaRoomBrowserLayer::scene())
         );
     }
 
     void onCreate(CCObject*) {
         CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, CreateRoomLayer::scene())
