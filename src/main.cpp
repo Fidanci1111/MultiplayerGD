@@ -1,4 +1,6 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/MenuLayer.hpp>
+
 using namespace geode::prelude;
 
 class VersusLayer : public CCLayer {
@@ -7,7 +9,7 @@ protected:
     CCNode* m_roomsContainer = nullptr;
     CCNode* m_emptyContainer = nullptr;
 
-    // Helper: Draws the exact 7 cyan-to-purple stripes to cover the globe on sub-screens
+    // Draws the 7 cyan-to-purple stripes to hide the globe on sub-screens
     CCNode* createCleanStripedBG(CCSize winSize) {
         auto bgNode = CCNode::create();
         ccColor4B stripeColors[7] = {
@@ -33,7 +35,7 @@ protected:
         if (!CCLayer::init()) return false;
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        // 1. Top-Left Green Back Button (Always visible on top)
+        // 1. Top-Left Green Back Button (Always visible)
         auto backMenu = CCMenu::create();
         backMenu->setPosition({0, 0});
         auto backBtn = CCMenuItemSpriteExtra::create(
@@ -45,7 +47,7 @@ protected:
         this->addChild(backMenu, 20);
 
         // ==========================================
-        // VIEW 1: LOBBY (Uses your MultiplayerBG.png with the globe!)
+        // VIEW 1: LOBBY (MultiplayerBG.png with globe + Play/Create)
         // ==========================================
         m_lobbyContainer = CCNode::create();
         this->addChild(m_lobbyContainer, 1);
@@ -64,22 +66,26 @@ protected:
 
         // Play Button
         auto playSpr = CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
-        auto playBtn = CCMenuItemSpriteExtra::create(
-            playSpr, this, menu_selector(VersusLayer::onPlay)
-        );
-        playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.65f});
-        lobbyMenu->addChild(playBtn);
+        if (playSpr) {
+            auto playBtn = CCMenuItemSpriteExtra::create(
+                playSpr, this, menu_selector(VersusLayer::onPlay)
+            );
+            playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.65f});
+            lobbyMenu->addChild(playBtn);
+        }
 
         // Create Button
         auto createSpr = CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
-        auto createBtn = CCMenuItemSpriteExtra::create(
-            createSpr, this, menu_selector(VersusLayer::onCreate)
-        );
-        createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.28f});
-        lobbyMenu->addChild(createBtn);
+        if (createSpr) {
+            auto createBtn = CCMenuItemSpriteExtra::create(
+                createSpr, this, menu_selector(VersusLayer::onCreate)
+            );
+            createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.28f});
+            lobbyMenu->addChild(createBtn);
+        }
 
         // ==========================================
-        // VIEW 2: ROOM LIST (Clean stripes, NO globe, NO Play/Create!)
+        // VIEW 2: ROOM LIST (Clean stripes, NO globe, NO Play/Create)
         // ==========================================
         m_roomsContainer = CCNode::create();
         m_roomsContainer->setVisible(false);
@@ -132,7 +138,7 @@ protected:
         m_roomsContainer->addChild(roomsMenu);
 
         // ==========================================
-        // VIEW 3: NO ROOMS / NO INTERNET (Clean stripes, NO globe!)
+        // VIEW 3: NO ROOMS / NO INTERNET (Clean stripes, NO globe)
         // ==========================================
         m_emptyContainer = CCNode::create();
         m_emptyContainer->setVisible(false);
@@ -175,6 +181,7 @@ protected:
             m_emptyContainer->setVisible(false);
             m_lobbyContainer->setVisible(true);
         } else {
+            GameManager::sharedState()->fadeInMenuMusic();
             CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
         }
     }
@@ -192,5 +199,48 @@ public:
         }
         delete ret;
         return nullptr;
+    }
+};
+
+// ==========================================
+// MAIN MENU HOOK (Adds the green VERSUS button)
+// ==========================================
+class $modify(MyMenuLayer, MenuLayer) {
+    bool init() override {
+        if (!MenuLayer::init()) return false;
+
+        auto btnSpr = CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
+        if (btnSpr) {
+            btnSpr->setScale(0.35f);
+
+            auto mpBtn = CCMenuItemSpriteExtra::create(
+                btnSpr,
+                this,
+                menu_selector(MyMenuLayer::onMultiplayerBtn)
+            );
+            mpBtn->setID("multiplayer-button"_spr);
+
+            if (auto bottomMenu = this->getChildByID("bottom-menu")) {
+                bottomMenu->addChild(mpBtn);
+                bottomMenu->updateLayout();
+            }
+        }
+
+        return true;
+    }
+
+    void onMultiplayerBtn(CCObject*) {
+        FMODAudioEngine::sharedEngine()->playMusic(
+            "esila.multiplayer/MultiplayerMusic.mp3"_spr,
+            true,
+            0.5f,
+            0
+        );
+
+        auto scene = CCScene::create();
+        scene->addChild(VersusLayer::create());
+        CCDirector::sharedDirector()->pushScene(
+            CCTransitionFade::create(0.5f, scene)
+        );
     }
 };
