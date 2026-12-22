@@ -1,258 +1,182 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/MenuLayer.hpp>
-
 using namespace geode::prelude;
 
-CCSprite* createSafeSprite(const char* sprName, const char* fallbackFrame) {
-    auto spr = CCSprite::create(sprName);
-    if (!spr || spr->getContentSize().width == 0) {
-        spr = CCSprite::createWithSpriteFrameName(fallbackFrame);
-    }
-    return spr;
-}
-
-class EsilaRoomBrowserLayer : public CCLayer {
+class VersusLayer : public CCLayer {
 protected:
-    LoadingCircle* m_loadingCircle = nullptr;
-    CCNode* m_cardsContainer = nullptr;
+    CCNode* m_lobbyContainer = nullptr;
+    CCNode* m_roomsContainer = nullptr;
+    CCNode* m_emptyContainer = nullptr;
+
+    // Helper: Draws the exact 7 cyan-to-purple stripes to cover the globe on sub-screens
+    CCNode* createCleanStripedBG(CCSize winSize) {
+        auto bgNode = CCNode::create();
+        ccColor4B stripeColors[7] = {
+            {153, 0,   255, 255}, // Bottom: bright purple
+            {120, 0,   255, 255}, // Violet
+            {75,  0,   255, 255}, // Indigo
+            {10,  20,  255, 255}, // Deep blue
+            {0,   110, 255, 255}, // Medium blue
+            {0,   180, 255, 255}, // Sky blue
+            {0,   255, 255, 255}  // Top: bright cyan
+        };
+
+        float stripeHeight = winSize.height / 7.0f;
+        for (int i = 0; i < 7; i++) {
+            auto stripe = CCLayerColor::create(stripeColors[i], winSize.width, stripeHeight + 1.f);
+            stripe->setPosition({0.f, i * stripeHeight});
+            bgNode->addChild(stripe);
+        }
+        return bgNode;
+    }
 
     bool init() override {
         if (!CCLayer::init()) return false;
-
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        auto bg = createSafeSprite("MultiplayerBG.png"_spr, "GJ_gradientBG.png");
-        bg->setPosition(winSize / 2);
-        bg->setScaleX(winSize.width / bg->getContentSize().width);
-        bg->setScaleY(winSize.height / bg->getContentSize().height);
-        bg->setZOrder(-10);
-        this->addChild(bg);
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        this->addChild(menu);
-
-        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
+        // 1. Top-Left Green Back Button (Always visible on top)
+        auto backMenu = CCMenu::create();
+        backMenu->setPosition({0, 0});
         auto backBtn = CCMenuItemSpriteExtra::create(
-            backSpr, this, menu_selector(EsilaRoomBrowserLayer::onBack)
+            CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
+            this, menu_selector(VersusLayer::onBack)
         );
         backBtn->setPosition({25.f, winSize.height - 25.f});
-        menu->addChild(backBtn);
+        backMenu->addChild(backBtn);
+        this->addChild(backMenu, 20);
 
-        m_loadingCircle = LoadingCircle::create();
-        m_loadingCircle->setParentLayer(this);
-        m_loadingCircle->show();
+        // ==========================================
+        // VIEW 1: LOBBY (Uses your MultiplayerBG.png with the globe!)
+        // ==========================================
+        m_lobbyContainer = CCNode::create();
+        this->addChild(m_lobbyContainer, 1);
 
-        m_cardsContainer = CCNode::create();
-        m_cardsContainer->setVisible(false);
-        this->addChild(m_cardsContainer);
-
-        this->addRoomCard("Player's room", "stereo madness", 1, winSize.height * 0.65f);
-        this->addRoomCard("Player's room", "stereo madness", 1, winSize.height * 0.40f);
-
-        this->runAction(CCSequence::create(
-            CCDelayTime::create(0.8f),
-            CCCallFunc::create(this, callfunc_selector(EsilaRoomBrowserLayer::onRoomsLoaded)),
-            nullptr
-        ));
-
-        this->setKeypadEnabled(true);
-        return true;
-    }
-
-    void addRoomCard(const std::string& roomName, const std::string& levelName, int iconID, float yPos) {
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-
-        auto card = CCScale9Sprite::create("GJ_square01.png");
-        card->setContentSize({340.f, 65.f});
-        card->setColor({255, 255, 255});
-        card->setPosition({winSize.width / 2, yPos});
-        m_cardsContainer->addChild(card);
-
-        auto playerIcon = SimplePlayer::create(iconID);
-        auto gm = GameManager::sharedState();
-        playerIcon->setColor(gm->colorForIdx(gm->getPlayerColor()));
-        playerIcon->setSecondColor(gm->colorForIdx(gm->getPlayerColor2()));
-        playerIcon->setScale(1.1f);
-        playerIcon->setPosition({42.f, 32.5f});
-        card->addChild(playerIcon);
-
-        auto titleLabel = CCLabelBMFont::create(roomName.c_str(), "bigFont.fnt");
-        titleLabel->setColor({0, 0, 0});
-        titleLabel->setScale(0.55f);
-        titleLabel->setAnchorPoint({0.f, 0.5f});
-        titleLabel->setPosition({85.f, 42.f});
-        card->addChild(titleLabel);
-
-        std::string subText = "(Level: " + levelName + ")";
-        auto levelLabel = CCLabelBMFont::create(subText.c_str(), "chatFont.fnt");
-        levelLabel->setColor({30, 30, 30});
-        levelLabel->setScale(0.75f);
-        levelLabel->setAnchorPoint({0.f, 0.5f});
-        levelLabel->setPosition({85.f, 20.f});
-        card->addChild(levelLabel);
-    }
-
-    void onRoomsLoaded() {
-        if (m_loadingCircle) {
-            m_loadingCircle->fadeAndRemove();
-            m_loadingCircle = nullptr;
+        auto lobbyBG = CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
+        if (lobbyBG) {
+            lobbyBG->setPosition(winSize / 2);
+            lobbyBG->setScaleX(winSize.width / lobbyBG->getContentWidth());
+            lobbyBG->setScaleY(winSize.height / lobbyBG->getContentHeight());
+            m_lobbyContainer->addChild(lobbyBG, -1);
         }
-        m_cardsContainer->setVisible(true);
-    }
 
-    void onBack(CCObject*) {
-        CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
-    }
+        auto lobbyMenu = CCMenu::create();
+        lobbyMenu->setPosition({0, 0});
+        m_lobbyContainer->addChild(lobbyMenu);
 
-    void keyBackClicked() override {
-        this->onBack(nullptr);
-    }
-
-public:
-    static EsilaRoomBrowserLayer* create() {
-        auto ret = new EsilaRoomBrowserLayer();
-        if (ret && ret->init()) {
-            ret->autorelease();
-            return ret;
-        }
-        delete ret;
-        return nullptr;
-    }
-
-    static CCScene* scene() {
-        auto scene = CCScene::create();
-        scene->addChild(EsilaRoomBrowserLayer::create());
-        return scene;
-    }
-};
-
-class EsilaCreateRoomLayer : public CCLayer {
-protected:
-    bool init() override {
-        if (!CCLayer::init()) return false;
-
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-
-        auto bg = createSafeSprite("MultiplayerBG.png"_spr, "GJ_gradientBG.png");
-        bg->setPosition(winSize / 2);
-        bg->setScaleX(winSize.width / bg->getContentSize().width);
-        bg->setScaleY(winSize.height / bg->getContentSize().height);
-        bg->setZOrder(-10);
-        this->addChild(bg);
-
-        auto title = CCLabelBMFont::create("CREATE ROOM", "goldFont.fnt");
-        title->setPosition({winSize.width / 2, winSize.height - 40.f});
-        this->addChild(title);
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        this->addChild(menu);
-
-        auto backBtnSpr = ButtonSprite::create("BACK", "goldFont.fnt", "GJ_button_01.png", 0.8f);
-        auto backBtn = CCMenuItemSpriteExtra::create(
-            backBtnSpr, this, menu_selector(EsilaCreateRoomLayer::onBack)
-        );
-        backBtn->setPosition({winSize.width / 2, 45.f});
-        menu->addChild(backBtn);
-
-        this->setKeypadEnabled(true);
-        return true;
-    }
-
-    void onBack(CCObject*) {
-        CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
-    }
-
-    void keyBackClicked() override {
-        this->onBack(nullptr);
-    }
-
-public:
-    static EsilaCreateRoomLayer* create() {
-        auto ret = new EsilaCreateRoomLayer();
-        if (ret && ret->init()) {
-            ret->autorelease();
-            return ret;
-        }
-        delete ret;
-        return nullptr;
-    }
-
-    static CCScene* scene() {
-        auto scene = CCScene::create();
-        scene->addChild(EsilaCreateRoomLayer::create());
-        return scene;
-    }
-};
-
-class EsilaMultiplayerLayer : public CCLayer {
-protected:
-    bool init() override {
-        if (!CCLayer::init()) return false;
-
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-
-        FMODAudioEngine::sharedEngine()->playMusic("MultiplayerMusic.mp3"_spr, true, 0.5f, 0);
-
-        auto bg = createSafeSprite("MultiplayerBG.png"_spr, "GJ_gradientBG.png");
-        bg->setPosition(winSize / 2);
-        bg->setScaleX(winSize.width / bg->getContentSize().width);
-        bg->setScaleY(winSize.height / bg->getContentSize().height);
-        bg->setZOrder(-10);
-        this->addChild(bg);
-
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        this->addChild(menu);
-
-        auto backSpr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
-        auto backBtn = CCMenuItemSpriteExtra::create(
-            backSpr, this, menu_selector(EsilaMultiplayerLayer::onBack)
-        );
-        backBtn->setPosition({25.f, winSize.height - 25.f});
-        menu->addChild(backBtn);
-
-        auto playSpr = createSafeSprite("Playbutton.png"_spr, "GJ_playBtn2_001.png");
+        // Play Button
+        auto playSpr = CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
         auto playBtn = CCMenuItemSpriteExtra::create(
-            playSpr, this, menu_selector(EsilaMultiplayerLayer::onPlay)
+            playSpr, this, menu_selector(VersusLayer::onPlay)
         );
-        playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.62f});
-        menu->addChild(playBtn);
+        playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.65f});
+        lobbyMenu->addChild(playBtn);
 
-        auto createSpr = createSafeSprite("Createbutton.png"_spr, "GJ_createBtn_001.png");
+        // Create Button
+        auto createSpr = CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
         auto createBtn = CCMenuItemSpriteExtra::create(
-            createSpr, this, menu_selector(EsilaMultiplayerLayer::onCreate)
+            createSpr, this, menu_selector(VersusLayer::onCreate)
         );
         createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.28f});
-        menu->addChild(createBtn);
+        lobbyMenu->addChild(createBtn);
 
-        auto globeSpr = CCSprite::createWithSpriteFrameName("GJ_versusBtn_001.png");
-        if (globeSpr) {
-            globeSpr->setScale(1.8f);
-            globeSpr->setPosition({winSize.width * 0.76f, winSize.height * 0.5f});
-            this->addChild(globeSpr);
-        }
+        // ==========================================
+        // VIEW 2: ROOM LIST (Clean stripes, NO globe, NO Play/Create!)
+        // ==========================================
+        m_roomsContainer = CCNode::create();
+        m_roomsContainer->setVisible(false);
+        this->addChild(m_roomsContainer, 2);
+        m_roomsContainer->addChild(createCleanStripedBG(winSize), -1);
+
+        auto createRoomCard = [&](float yPos, std::string title, std::string levelName) {
+            auto card = CCLayerColor::create({255, 255, 255, 255}, 360.f, 68.f);
+            card->ignoreAnchorPointForPosition(false);
+            card->setAnchorPoint({0.5f, 0.5f});
+            card->setPosition({winSize.width / 2, yPos});
+            m_roomsContainer->addChild(card);
+
+            auto icon = SimplePlayer::create(1);
+            icon->setColor({0, 255, 0});
+            icon->setSecondColor({0, 255, 255});
+            icon->setPosition({42.f, 34.f});
+            icon->setScale(1.1f);
+            card->addChild(icon);
+
+            auto nameLabel = CCLabelBMFont::create(title.c_str(), "bigFont.fnt");
+            nameLabel->setColor({0, 0, 0});
+            nameLabel->setAnchorPoint({0.f, 0.5f});
+            nameLabel->setScale(0.65f);
+            nameLabel->setPosition({95.f, 44.f});
+            card->addChild(nameLabel);
+
+            auto lvlLabel = CCLabelBMFont::create(levelName.c_str(), "chatFont.fnt");
+            lvlLabel->setColor({0, 0, 0});
+            lvlLabel->setAnchorPoint({0.f, 0.5f});
+            lvlLabel->setScale(0.85f);
+            lvlLabel->setPosition({95.f, 20.f});
+            card->addChild(lvlLabel);
+        };
+
+        createRoomCard(winSize.height * 0.72f, "Player's room", "(Level: stereo madness)");
+        createRoomCard(winSize.height * 0.45f, "Player's room", "(Level: stereo madness)");
+
+        // Cyan Down-Arrow Button at the bottom
+        auto roomsMenu = CCMenu::create();
+        roomsMenu->setPosition({0, 0});
+        auto downSpr = CCSprite::createWithSpriteFrameName("edit_downBtn_001.png");
+        downSpr->setColor({0, 220, 255});
+        downSpr->setScale(1.5f);
+        auto downBtn = CCMenuItemSpriteExtra::create(
+            downSpr, this, menu_selector(VersusLayer::onScrollDown)
+        );
+        downBtn->setPosition({winSize.width / 2, 32.f});
+        roomsMenu->addChild(downBtn);
+        m_roomsContainer->addChild(roomsMenu);
+
+        // ==========================================
+        // VIEW 3: NO ROOMS / NO INTERNET (Clean stripes, NO globe!)
+        // ==========================================
+        m_emptyContainer = CCNode::create();
+        m_emptyContainer->setVisible(false);
+        this->addChild(m_emptyContainer, 3);
+        m_emptyContainer->addChild(createCleanStripedBG(winSize), -1);
+
+        auto emptyLabel = CCLabelBMFont::create(
+            "NO ROOMS WERE CREATED\nOR YOU HAVE NO INTERNET",
+            "bigFont.fnt"
+        );
+        emptyLabel->setAlignment(kCCTextAlignmentCenter);
+        emptyLabel->setScale(0.65f);
+        emptyLabel->setPosition(winSize / 2);
+        m_emptyContainer->addChild(emptyLabel);
 
         this->setKeypadEnabled(true);
         return true;
     }
 
     void onPlay(CCObject*) {
-        CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, EsilaRoomBrowserLayer::scene())
-        );
+        m_lobbyContainer->setVisible(false);
+        m_emptyContainer->setVisible(false);
+        m_roomsContainer->setVisible(true);
     }
 
     void onCreate(CCObject*) {
-        CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, EsilaCreateRoomLayer::scene())
-        );
+        m_lobbyContainer->setVisible(false);
+        m_roomsContainer->setVisible(false);
+        m_emptyContainer->setVisible(true);
+    }
+
+    void onScrollDown(CCObject*) {
+        m_roomsContainer->setVisible(false);
+        m_emptyContainer->setVisible(true);
     }
 
     void onBack(CCObject*) {
-        GameManager::sharedState()->playMenuMusic();
-        CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
+        if (!m_lobbyContainer->isVisible()) {
+            m_roomsContainer->setVisible(false);
+            m_emptyContainer->setVisible(false);
+            m_lobbyContainer->setVisible(true);
+        } else {
+            CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade);
+        }
     }
 
     void keyBackClicked() override {
@@ -260,50 +184,13 @@ protected:
     }
 
 public:
-    static EsilaMultiplayerLayer* create() {
-        auto ret = new EsilaMultiplayerLayer();
+    static VersusLayer* create() {
+        auto ret = new VersusLayer();
         if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
         delete ret;
         return nullptr;
-    }
-
-    static CCScene* scene() {
-        auto scene = CCScene::create();
-        scene->addChild(EsilaMultiplayerLayer::create());
-        return scene;
-    }
-};
-
-class $modify(MyMenuLayer, MenuLayer) {
-    bool init() {
-        if (!MenuLayer::init()) return false;
-
-        auto bottomMenu = this->getChildByID("bottom-menu");
-        if (bottomMenu) {
-            auto btnSpr = createSafeSprite("MainMenuButton.png"_spr, "GJ_versusBtn_001.png");
-            float targetSize = 55.f;
-            if (btnSpr->getContentSize().height > 0) {
-                btnSpr->setScale(targetSize / btnSpr->getContentSize().height);
-            }
-
-            auto mpBtn = CCMenuItemSpriteExtra::create(
-                btnSpr, this, menu_selector(MyMenuLayer::onMultiplayer)
-            );
-            mpBtn->setID("multiplayer-button"_spr);
-
-            bottomMenu->addChild(mpBtn);
-            bottomMenu->updateLayout();
-        }
-
-        return true;
-    }
-
-    void onMultiplayer(CCObject*) {
-        CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, EsilaMultiplayerLayer::scene())
-        );
     }
 };
