@@ -10,13 +10,13 @@
 	"description": "A Custom Geometry Dash Multiplayer mod by EsilaGD.",
 	"resources": {
 		"sprites": [
-			"resources/esila.multiplayer/Createbutton.png",
-			"resources/esila.multiplayer/MainMenuButton.png",
-			"resources/esila.multiplayer/MultiplayerBG.png",
-			"resources/esila.multiplayer/Playbutton.png"
+			"resources/Createbutton.png",
+			"resources/MainMenuButton.png",
+			"resources/MultiplayerBG.png",
+			"resources/Playbutton.png"
 		],
 		"files": [
-			"resources/esila.multiplayer/MultiplayerMusic.mp3"
+			"resources/MultiplayerMusic.mp3"
 		]
 	}
 }
