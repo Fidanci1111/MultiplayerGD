@@ -1,7 +1,25 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
+#include <algorithm>
 
 using namespace geode::prelude;
+
+// Helper: Automatically finds your asset whether it is in resources/ or resources/esila.multiplayer/
+static std::string resolveModResource(const std::string& filename) {
+    auto utils = CCFileUtils::sharedFileUtils();
+
+    std::string nestedPath = fmt::format("{}/esila.multiplayer/{}", Mod::get()->getID(), filename);
+    if (utils->fullPathForFilename(nestedPath.c_str(), false) != nestedPath) {
+        return nestedPath;
+    }
+
+    std::string directPath = fmt::format("{}/{}", Mod::get()->getID(), filename);
+    if (utils->fullPathForFilename(directPath.c_str(), false) != directPath) {
+        return directPath;
+    }
+
+    return directPath;
+}
 
 class VersusLayer : public CCLayer {
 protected:
@@ -52,7 +70,7 @@ protected:
         m_lobbyContainer = CCNode::create();
         this->addChild(m_lobbyContainer, 1);
 
-        auto lobbyBG = CCSprite::create("esila.multiplayer/MultiplayerBG.png"_spr);
+        auto lobbyBG = CCSprite::create(resolveModResource("MultiplayerBG.png").c_str());
         if (lobbyBG) {
             lobbyBG->setPosition(winSize / 2);
             lobbyBG->setScaleX(winSize.width / lobbyBG->getContentWidth());
@@ -65,7 +83,7 @@ protected:
         m_lobbyContainer->addChild(lobbyMenu);
 
         // Play Button
-        auto playSpr = CCSprite::create("esila.multiplayer/Playbutton.png"_spr);
+        auto playSpr = CCSprite::create(resolveModResource("Playbutton.png").c_str());
         if (playSpr) {
             auto playBtn = CCMenuItemSpriteExtra::create(
                 playSpr, this, menu_selector(VersusLayer::onPlay)
@@ -75,7 +93,7 @@ protected:
         }
 
         // Create Button
-        auto createSpr = CCSprite::create("esila.multiplayer/Createbutton.png"_spr);
+        auto createSpr = CCSprite::create(resolveModResource("Createbutton.png").c_str());
         if (createSpr) {
             auto createBtn = CCMenuItemSpriteExtra::create(
                 createSpr, this, menu_selector(VersusLayer::onCreate)
@@ -209,21 +227,32 @@ class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
 
-        auto btnSpr = CCSprite::create("esila.multiplayer/MainMenuButton.png"_spr);
-        if (btnSpr) {
-            btnSpr->setScale(0.35f);
+        auto btnSpr = CCSprite::create(resolveModResource("MainMenuButton.png").c_str());
 
-            auto mpBtn = CCMenuItemSpriteExtra::create(
-                btnSpr,
-                this,
-                menu_selector(MyMenuLayer::onMultiplayerBtn)
-            );
-            mpBtn->setID("multiplayer-button"_spr);
+        if (!btnSpr || btnSpr->getContentSize().width <= 2.f) {
+            btnSpr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
+            btnSpr->setScale(0.45f);
+        } else {
+            float targetSize = 48.f;
+            float scale = targetSize / std::max(btnSpr->getContentWidth(), btnSpr->getContentHeight());
+            btnSpr->setScale(scale);
+        }
 
-            if (auto bottomMenu = this->getChildByID("bottom-menu")) {
-                bottomMenu->addChild(mpBtn);
-                bottomMenu->updateLayout();
-            }
+        auto mpBtn = CCMenuItemSpriteExtra::create(
+            btnSpr,
+            this,
+            menu_selector(MyMenuLayer::onMultiplayerBtn)
+        );
+        mpBtn->setID("multiplayer-button"_spr);
+
+        if (auto bottomMenu = this->getChildByID("bottom-menu")) {
+            bottomMenu->addChild(mpBtn);
+            bottomMenu->updateLayout();
+        } else {
+            auto winSize = CCDirector::sharedDirector()->getWinSize();
+            auto menu = CCMenu::createWithItem(mpBtn);
+            menu->setPosition({winSize.width - 45.f, 45.f});
+            this->addChild(menu, 10);
         }
 
         return true;
@@ -231,16 +260,6 @@ class $modify(MyMenuLayer, MenuLayer) {
 
     void onMultiplayerBtn(CCObject*) {
         FMODAudioEngine::sharedEngine()->playMusic(
-            "esila.multiplayer/MultiplayerMusic.mp3"_spr,
+            resolveModResource("MultiplayerMusic.mp3").c_str(),
             true,
             0.5f,
-            0
-        );
-
-        auto scene = CCScene::create();
-        scene->addChild(VersusLayer::create());
-        CCDirector::sharedDirector()->pushScene(
-            CCTransitionFade::create(0.5f, scene)
-        );
-    }
-};
