@@ -25,6 +25,7 @@ protected:
     CCNode* m_lobbyContainer = nullptr;
     CCNode* m_roomsContainer = nullptr;
     CCNode* m_emptyContainer = nullptr;
+    bool m_hasCreatedRoom = false;
 
     CCNode* createCleanStripedBG(CCSize winSize) {
         auto bgNode = CCNode::create();
@@ -47,10 +48,63 @@ protected:
         return bgNode;
     }
 
+    void rebuildRoomList() {
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        m_roomsContainer->removeAllChildren();
+        m_roomsContainer->addChild(createCleanStripedBG(winSize), -1);
+
+        // Use the player's actual GD username & icon colors
+        auto gm = GameManager::sharedState();
+        std::string playerName = gm->m_playerName.empty() ? "Player" : gm->m_playerName;
+
+        auto createRoomCard = [&](float yPos, std::string title, std::string levelName) {
+            auto card = CCLayerColor::create({255, 255, 255, 255}, 360.f, 68.f);
+            card->ignoreAnchorPointForPosition(false);
+            card->setAnchorPoint({0.5f, 0.5f});
+            card->setPosition({winSize.width / 2, yPos});
+            m_roomsContainer->addChild(card);
+
+            auto icon = SimplePlayer::create(gm->getPlayerFrame());
+            icon->setColor(gm->colorForIdx(gm->getPlayerColor()));
+            icon->setSecondColor(gm->colorForIdx(gm->getPlayerColor2()));
+            icon->setPosition({42.f, 34.f});
+            icon->setScale(1.1f);
+            card->addChild(icon);
+
+            auto nameLabel = CCLabelBMFont::create(title.c_str(), "bigFont.fnt");
+            nameLabel->setColor({0, 0, 0});
+            nameLabel->setAnchorPoint({0.f, 0.5f});
+            nameLabel->setScale(0.65f);
+            nameLabel->setPosition({95.f, 44.f});
+            card->addChild(nameLabel);
+
+            auto lvlLabel = CCLabelBMFont::create(levelName.c_str(), "chatFont.fnt");
+            lvlLabel->setColor({0, 0, 0});
+            lvlLabel->setAnchorPoint({0.f, 0.5f});
+            lvlLabel->setScale(0.85f);
+            lvlLabel->setPosition({95.f, 20.f});
+            card->addChild(lvlLabel);
+        };
+
+        createRoomCard(winSize.height * 0.72f, fmt::format("{}'s room", playerName), "(Level: stereo madness)");
+
+        // Cyan Down-Arrow Button at the bottom
+        auto roomsMenu = CCMenu::create();
+        roomsMenu->setPosition({0, 0});
+        auto downSpr = CCSprite::createWithSpriteFrameName("edit_downBtn_001.png");
+        downSpr->setColor({0, 220, 255});
+        downSpr->setScale(1.5f);
+        auto downBtn = CCMenuItemSpriteExtra::create(downSpr, this, menu_selector(VersusLayer::onScrollDown));
+        downBtn->setPosition({winSize.width / 2, 32.f});
+        roomsMenu->addChild(downBtn);
+        m_roomsContainer->addChild(roomsMenu);
+    }
+
     bool init() override {
         if (!CCLayer::init()) return false;
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
+        // 1. Top-Left Green Back Button (Always visible)
         auto backMenu = CCMenu::create();
         backMenu->setPosition({0, 0});
         auto backBtn = CCMenuItemSpriteExtra::create(
@@ -61,6 +115,9 @@ protected:
         backMenu->addChild(backBtn);
         this->addChild(backMenu, 20);
 
+        // ==========================================
+        // VIEW 1: LOBBY
+        // ==========================================
         m_lobbyContainer = CCNode::create();
         this->addChild(m_lobbyContainer, 1);
 
@@ -90,53 +147,16 @@ protected:
             lobbyMenu->addChild(createBtn);
         }
 
+        // ==========================================
+        // VIEW 2: ROOM LIST
+        // ==========================================
         m_roomsContainer = CCNode::create();
         m_roomsContainer->setVisible(false);
         this->addChild(m_roomsContainer, 2);
-        m_roomsContainer->addChild(createCleanStripedBG(winSize), -1);
 
-        auto createRoomCard = [&](float yPos, std::string title, std::string levelName) {
-            auto card = CCLayerColor::create({255, 255, 255, 255}, 360.f, 68.f);
-            card->ignoreAnchorPointForPosition(false);
-            card->setAnchorPoint({0.5f, 0.5f});
-            card->setPosition({winSize.width / 2, yPos});
-            m_roomsContainer->addChild(card);
-
-            auto icon = SimplePlayer::create(1);
-            icon->setColor({0, 255, 0});
-            icon->setSecondColor({0, 255, 255});
-            icon->setPosition({42.f, 34.f});
-            icon->setScale(1.1f);
-            card->addChild(icon);
-
-            auto nameLabel = CCLabelBMFont::create(title.c_str(), "bigFont.fnt");
-            nameLabel->setColor({0, 0, 0});
-            nameLabel->setAnchorPoint({0.f, 0.5f});
-            nameLabel->setScale(0.65f);
-            nameLabel->setPosition({95.f, 44.f});
-            card->addChild(nameLabel);
-
-            auto lvlLabel = CCLabelBMFont::create(levelName.c_str(), "chatFont.fnt");
-            lvlLabel->setColor({0, 0, 0});
-            lvlLabel->setAnchorPoint({0.f, 0.5f});
-            lvlLabel->setScale(0.85f);
-            lvlLabel->setPosition({95.f, 20.f});
-            card->addChild(lvlLabel);
-        };
-
-        createRoomCard(winSize.height * 0.72f, "Player's room", "(Level: stereo madness)");
-        createRoomCard(winSize.height * 0.45f, "Player's room", "(Level: stereo madness)");
-
-        auto roomsMenu = CCMenu::create();
-        roomsMenu->setPosition({0, 0});
-        auto downSpr = CCSprite::createWithSpriteFrameName("edit_downBtn_001.png");
-        downSpr->setColor({0, 220, 255});
-        downSpr->setScale(1.5f);
-        auto downBtn = CCMenuItemSpriteExtra::create(downSpr, this, menu_selector(VersusLayer::onScrollDown));
-        downBtn->setPosition({winSize.width / 2, 32.f});
-        roomsMenu->addChild(downBtn);
-        m_roomsContainer->addChild(roomsMenu);
-
+        // ==========================================
+        // VIEW 3: NO ROOMS / NO INTERNET
+        // ==========================================
         m_emptyContainer = CCNode::create();
         m_emptyContainer->setVisible(false);
         this->addChild(m_emptyContainer, 3);
@@ -154,19 +174,30 @@ protected:
 
     void onPlay(CCObject*) {
         m_lobbyContainer->setVisible(false);
-        m_emptyContainer->setVisible(false);
-        m_roomsContainer->setVisible(true);
+
+        if (!m_hasCreatedRoom) {
+            // Nobody created a room yet -> show "NO ROOMS WERE CREATED OR YOU HAVE NO INTERNET"
+            m_roomsContainer->setVisible(false);
+            m_emptyContainer->setVisible(true);
+        } else {
+            // A room exists -> build and show the room card list!
+            this->rebuildRoomList();
+            m_emptyContainer->setVisible(false);
+            m_roomsContainer->setVisible(true);
+        }
     }
 
     void onCreate(CCObject*) {
-        m_lobbyContainer->setVisible(false);
-        m_roomsContainer->setVisible(false);
-        m_emptyContainer->setVisible(true);
+        m_hasCreatedRoom = true;
+        FLAlertLayer::create(
+            "Room Created!",
+            "Your room was created for <cy>Stereo Madness</c>.\nTap <cg>Play</c> to view your room!",
+            "OK"
+        )->show();
     }
 
     void onScrollDown(CCObject*) {
-        m_roomsContainer->setVisible(false);
-        m_emptyContainer->setVisible(true);
+        // Optional scroll feedback
     }
 
     void onBack(CCObject*) {
@@ -228,9 +259,3 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayerBtn(CCObject*) {
-        FMODAudioEngine::sharedEngine()->playMusic(resolveModResource("MultiplayerMusic.mp3").c_str(), true, 0.5f, 0);
-        auto scene = CCScene::create();
-        scene->addChild(VersusLayer::create());
-        CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, scene));
-    }
-};
