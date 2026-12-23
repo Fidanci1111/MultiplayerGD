@@ -4,7 +4,6 @@
 
 using namespace geode::prelude;
 
-// Helper: Automatically finds your asset whether it is in resources/ or resources/esila.multiplayer/
 static std::string resolveModResource(const std::string& filename) {
     auto utils = CCFileUtils::sharedFileUtils();
 
@@ -27,17 +26,16 @@ protected:
     CCNode* m_roomsContainer = nullptr;
     CCNode* m_emptyContainer = nullptr;
 
-    // Draws the 7 cyan-to-purple stripes to hide the globe on sub-screens
     CCNode* createCleanStripedBG(CCSize winSize) {
         auto bgNode = CCNode::create();
         ccColor4B stripeColors[7] = {
-            {153, 0,   255, 255}, // Bottom: bright purple
-            {120, 0,   255, 255}, // Violet
-            {75,  0,   255, 255}, // Indigo
-            {10,  20,  255, 255}, // Deep blue
-            {0,   110, 255, 255}, // Medium blue
-            {0,   180, 255, 255}, // Sky blue
-            {0,   255, 255, 255}  // Top: bright cyan
+            {153, 0,   255, 255},
+            {120, 0,   255, 255},
+            {75,  0,   255, 255},
+            {10,  20,  255, 255},
+            {0,   110, 255, 255},
+            {0,   180, 255, 255},
+            {0,   255, 255, 255}
         };
 
         float stripeHeight = winSize.height / 7.0f;
@@ -53,7 +51,6 @@ protected:
         if (!CCLayer::init()) return false;
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        // 1. Top-Left Green Back Button (Always visible)
         auto backMenu = CCMenu::create();
         backMenu->setPosition({0, 0});
         auto backBtn = CCMenuItemSpriteExtra::create(
@@ -64,9 +61,6 @@ protected:
         backMenu->addChild(backBtn);
         this->addChild(backMenu, 20);
 
-        // ==========================================
-        // VIEW 1: LOBBY (MultiplayerBG.png with globe + Play/Create)
-        // ==========================================
         m_lobbyContainer = CCNode::create();
         this->addChild(m_lobbyContainer, 1);
 
@@ -82,29 +76,20 @@ protected:
         lobbyMenu->setPosition({0, 0});
         m_lobbyContainer->addChild(lobbyMenu);
 
-        // Play Button
         auto playSpr = CCSprite::create(resolveModResource("Playbutton.png").c_str());
         if (playSpr) {
-            auto playBtn = CCMenuItemSpriteExtra::create(
-                playSpr, this, menu_selector(VersusLayer::onPlay)
-            );
+            auto playBtn = CCMenuItemSpriteExtra::create(playSpr, this, menu_selector(VersusLayer::onPlay));
             playBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.65f});
             lobbyMenu->addChild(playBtn);
         }
 
-        // Create Button
         auto createSpr = CCSprite::create(resolveModResource("Createbutton.png").c_str());
         if (createSpr) {
-            auto createBtn = CCMenuItemSpriteExtra::create(
-                createSpr, this, menu_selector(VersusLayer::onCreate)
-            );
+            auto createBtn = CCMenuItemSpriteExtra::create(createSpr, this, menu_selector(VersusLayer::onCreate));
             createBtn->setPosition({winSize.width * 0.28f, winSize.height * 0.28f});
             lobbyMenu->addChild(createBtn);
         }
 
-        // ==========================================
-        // VIEW 2: ROOM LIST (Clean stripes, NO globe, NO Play/Create)
-        // ==========================================
         m_roomsContainer = CCNode::create();
         m_roomsContainer->setVisible(false);
         this->addChild(m_roomsContainer, 2);
@@ -142,31 +127,22 @@ protected:
         createRoomCard(winSize.height * 0.72f, "Player's room", "(Level: stereo madness)");
         createRoomCard(winSize.height * 0.45f, "Player's room", "(Level: stereo madness)");
 
-        // Cyan Down-Arrow Button at the bottom
         auto roomsMenu = CCMenu::create();
         roomsMenu->setPosition({0, 0});
         auto downSpr = CCSprite::createWithSpriteFrameName("edit_downBtn_001.png");
         downSpr->setColor({0, 220, 255});
         downSpr->setScale(1.5f);
-        auto downBtn = CCMenuItemSpriteExtra::create(
-            downSpr, this, menu_selector(VersusLayer::onScrollDown)
-        );
+        auto downBtn = CCMenuItemSpriteExtra::create(downSpr, this, menu_selector(VersusLayer::onScrollDown));
         downBtn->setPosition({winSize.width / 2, 32.f});
         roomsMenu->addChild(downBtn);
         m_roomsContainer->addChild(roomsMenu);
 
-        // ==========================================
-        // VIEW 3: NO ROOMS / NO INTERNET (Clean stripes, NO globe)
-        // ==========================================
         m_emptyContainer = CCNode::create();
         m_emptyContainer->setVisible(false);
         this->addChild(m_emptyContainer, 3);
         m_emptyContainer->addChild(createCleanStripedBG(winSize), -1);
 
-        auto emptyLabel = CCLabelBMFont::create(
-            "NO ROOMS WERE CREATED\nOR YOU HAVE NO INTERNET",
-            "bigFont.fnt"
-        );
+        auto emptyLabel = CCLabelBMFont::create("NO ROOMS WERE CREATED\nOR YOU HAVE NO INTERNET", "bigFont.fnt");
         emptyLabel->setAlignment(kCCTextAlignmentCenter);
         emptyLabel->setScale(0.65f);
         emptyLabel->setPosition(winSize / 2);
@@ -220,9 +196,6 @@ public:
     }
 };
 
-// ==========================================
-// MAIN MENU HOOK (Adds the green VERSUS button)
-// ==========================================
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() override {
         if (!MenuLayer::init()) return false;
@@ -238,11 +211,7 @@ class $modify(MyMenuLayer, MenuLayer) {
             btnSpr->setScale(scale);
         }
 
-        auto mpBtn = CCMenuItemSpriteExtra::create(
-            btnSpr,
-            this,
-            menu_selector(MyMenuLayer::onMultiplayerBtn)
-        );
+        auto mpBtn = CCMenuItemSpriteExtra::create(btnSpr, this, menu_selector(MyMenuLayer::onMultiplayerBtn));
         mpBtn->setID("multiplayer-button"_spr);
 
         if (auto bottomMenu = this->getChildByID("bottom-menu")) {
@@ -259,7 +228,9 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 
     void onMultiplayerBtn(CCObject*) {
-        FMODAudioEngine::sharedEngine()->playMusic(
-            resolveModResource("MultiplayerMusic.mp3").c_str(),
-            true,
-            0.5f,
+        FMODAudioEngine::sharedEngine()->playMusic(resolveModResource("MultiplayerMusic.mp3").c_str(), true, 0.5f, 0);
+        auto scene = CCScene::create();
+        scene->addChild(VersusLayer::create());
+        CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, scene));
+    }
+};
