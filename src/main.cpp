@@ -14,8 +14,8 @@ struct MainLevelInfo {
 
 static std::string resolveModResource(const std::string& filename) {
     auto path = Mod::get()->getResourcesDir() / filename;
-    if (std::filesystem::exists(path)) {
-        return geode::utils::string::pathToString(path);
+    if (geode::utils::file::exists(path)) {
+        return fmt::format("{}", path);
     }
     return filename;
 }
