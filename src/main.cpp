@@ -95,15 +95,11 @@ protected:
         auto chooseBtn = CCMenuItemSpriteExtra::create(lvlBox, this, menu_selector(VersusLayer::onOpenLevelPicker));
         chooseBtn->setPosition({220.f, 152.f}); menu->addChild(chooseBtn);
 
-        // Red Error Message Label
         m_createErrorLabel = CCLabelBMFont::create("", "bigFont.fnt");
-        m_createErrorLabel->setColor({255, 45, 45});
-        m_createErrorLabel->setScale(0.38f);
-        m_createErrorLabel->setPosition({220.f, 106.f});
-        m_createErrorLabel->setVisible(false);
+        m_createErrorLabel->setColor({255, 45, 45}); m_createErrorLabel->setScale(0.38f);
+        m_createErrorLabel->setPosition({220.f, 106.f}); m_createErrorLabel->setVisible(false);
         panel->addChild(m_createErrorLabel, 6);
 
-        // Bottom-Left: 100
         auto cntBox = CCScale9Sprite::create("square02b_001.png");
         cntBox->setColor({130, 60, 15}); cntBox->setContentSize({85.f, 36.f});
         m_maxPlayersLabel = CCLabelBMFont::create("100", "goldFont.fnt");
@@ -112,7 +108,6 @@ protected:
         auto cntBtn = CCMenuItemSpriteExtra::create(cntBox, this, menu_selector(VersusLayer::onToggleMaxPlayers));
         cntBtn->setPosition({65.f, 65.f}); menu->addChild(cntBtn);
 
-        // Bottom-Right: PUBLIC
         auto pubBox = CCScale9Sprite::create("square02b_001.png");
         pubBox->setColor({130, 60, 15}); pubBox->setContentSize({120.f, 36.f});
         m_privacyLabel = CCLabelBMFont::create("PUBLIC", "goldFont.fnt");
@@ -121,13 +116,10 @@ protected:
         auto pubBtn = CCMenuItemSpriteExtra::create(pubBox, this, menu_selector(VersusLayer::onTogglePrivacy));
         pubBtn->setPosition({360.f, 65.f}); menu->addChild(pubBtn);
 
-        // Bottom-Center: Fixed Clean White CREATE Button (Zero Overlap!)
         auto cCard = CCScale9Sprite::create("square02b_001.png");
-        cCard->setColor({255, 255, 255});
-        cCard->setContentSize({125.f, 36.f});
+        cCard->setColor({255, 255, 255}); cCard->setContentSize({125.f, 36.f});
         auto cTxt = CCLabelBMFont::create("CREATE", "bigFont.fnt");
-        cTxt->setColor({30, 30, 30});
-        cTxt->setScale(0.62f); cTxt->setPosition({62.5f, 18.f});
+        cTxt->setColor({30, 30, 30}); cTxt->setScale(0.62f); cTxt->setPosition({62.5f, 18.f});
         cCard->addChild(cTxt);
         auto confirmBtn = CCMenuItemSpriteExtra::create(cCard, this, menu_selector(VersusLayer::onConfirmCreate));
         confirmBtn->setPosition({220.f, 26.f}); menu->addChild(confirmBtn);
@@ -187,3 +179,9 @@ protected:
         auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_roomLobbyContainer->addChild(menu, 10);
         auto startSpr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png"); startSpr->setScale(0.42f);
         auto startBtn = CCMenuItemSpriteExtra::create(startSpr, this, menu_selector(VersusLayer::onStartMatch));
+        startBtn->setPosition({s.width - 30.f, s.height * 0.58f}); menu->addChild(startBtn);
+
+        auto gearSpr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png"); gearSpr->setScale(0.68f);
+}
+};
+// END_OF_FILE
