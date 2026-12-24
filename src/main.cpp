@@ -301,7 +301,8 @@ class $modify(MyMenuLayer, MenuLayer) {
     void onMultiplayerBtn(CCObject*) {
         FMODAudioEngine::sharedEngine()->playMusic(resolveModResource("MultiplayerMusic.mp3").c_str(), true, 0.5f, 0);
         auto scene = CCScene::create(); scene->addChild(VersusLayer::create());
-        CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, scene));
+        CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, PlayLayer::scene(lvl, false)));
+
     }
 };
 // END_OF_FILE
