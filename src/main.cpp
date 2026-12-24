@@ -40,9 +40,9 @@ protected:
     std::vector<MainLevelInfo> m_mainLevels = {
         {1,"Stereo Madness"},{2,"Back On Track"},{3,"Polargeist"},{4,"Dry Out"},{5,"Base After Base"},
         {6,"Cant Let Go"},{7,"Jumper"},{8,"Time Machine"},{9,"Cycles"},{10,"xStep"},{11,"Clutterfunk"},
-        {12,"Theory of Everything"},{13,"Clubstep"},{14,"Electrodynamix"},{15,"Hexagon Force"},
-        {16,"Blast Processing"},{17,"Theory of Everything 2"},{18,"Geometrical Dominator"},
-        {19,"Deadlocked"},{20,"Fingerdash"},{21,"Dash"}
+        {12,"Theory of Everything"},{13,"Electroman Adventures"},{14,"Clubstep"},{15,"Electrodynamix"},{16,"Hexagon Force"},
+        {17,"Blast Processing"},{18,"Theory of Everything 2"},{19,"Geometrical Dominator"},
+        {20,"Deadlocked"},{21,"Fingerdash"},{22,"Dash"}
     };
 
     void hideAllViews() {
