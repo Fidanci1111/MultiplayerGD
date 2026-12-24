@@ -30,6 +30,7 @@ class VersusLayer : public CCLayer {
 protected:
     CCNode *m_lobbyContainer = nullptr, *m_roomsContainer = nullptr, *m_emptyContainer = nullptr;
     CCNode *m_createRoomContainer = nullptr, *m_levelPickerContainer = nullptr, *m_roomLobbyContainer = nullptr;
+    CCMenuItemSpriteExtra* m_backBtn = nullptr;
     TextInput* m_roomNameInput = nullptr;
     CCLabelBMFont *m_chooseLevelLabel = nullptr, *m_maxPlayersLabel = nullptr, *m_privacyLabel = nullptr, *m_createErrorLabel = nullptr;
 
@@ -160,8 +161,6 @@ protected:
 
         auto nLbl = CCLabelBMFont::create(titleText.c_str(), "bigFont.fnt");
         nLbl->setColor({0,0,0}); nLbl->setAnchorPoint({0.f,0.5f}); nLbl->setScale(0.65f); nLbl->setPosition({95.f,44.f}); card->addChild(nLbl);
-
-        auto lLbl = CCLabelBMFont::create(fmt::format("(Level: {})", m_selectedLevelName).c_str(), "chatFont.fnt");
 lLbl->setColor({0,0,0}); lLbl->setAnchorPoint({0.f,0.5f}); lLbl->setScale(0.85f); lLbl->setPosition({95.f,20.f}); card->addChild(lLbl);
 auto menu = CCMenu::create(); menu->setPosition({0, 0}); m_roomsContainer->addChild(menu);
 auto cardBtn = CCMenuItemSpriteExtra::create(card, this, menu_selector(VersusLayer::onJoinRoom));
@@ -174,8 +173,8 @@ bool init() override {
 if (!CCLayer::init()) return false;
 auto s = CCDirector::sharedDirector()->getWinSize();
 auto bMenu = CCMenu::create(); bMenu->setPosition({0, 0});
-auto bBtn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"), this, menu_selector(VersusLayer::onBack));
-bBtn->setPosition({25.f, s.height - 25.f}); bMenu->addChild(bBtn); this->addChild(bMenu, 30);
+m_backBtn = CCMenuItemSpriteExtra::create(CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"), this, menu_selector(VersusLayer::onBack));
+m_backBtn->setPosition({25.f, s.height - 25.f}); bMenu->addChild(m_backBtn); this->addChild(bMenu, 30);
 m_lobbyContainer = CCNode::create(); this->addChild(m_lobbyContainer, 1);
 if (auto bg = CCSprite::create(resolveModResource("MultiplayerBG.png").c_str())) {
 bg->setPosition(s / 2); bg->setScaleX(s.width / bg->getContentWidth()); bg->setScaleY(s.height / bg->getContentHeight());
@@ -183,10 +182,12 @@ m_lobbyContainer->addChild(bg, -1);
 }
 auto lMenu = CCMenu::create(); lMenu->setPosition({0, 0}); m_lobbyContainer->addChild(lMenu);
 if (auto pSpr = CCSprite::create(resolveModResource("Playbutton.png").c_str())) {
+pSpr->setScale(1.6f);
 auto pBtn = CCMenuItemSpriteExtra::create(pSpr, this, menu_selector(VersusLayer::onPlay));
 pBtn->setPosition({s.width * 0.28f, s.height * 0.65f}); lMenu->addChild(pBtn);
 }
 if (auto cSpr = CCSprite::create(resolveModResource("Createbutton.png").c_str())) {
+cSpr->setScale(1.6f);
 auto cBtn = CCMenuItemSpriteExtra::create(cSpr, this, menu_selector(VersusLayer::onCreate));
 cBtn->setPosition({s.width * 0.28f, s.height * 0.28f}); lMenu->addChild(cBtn);
 }
@@ -219,19 +220,28 @@ m_createErrorLabel->setString(enteredName.empty() && !m_hasChosenLevel ? "Error:
 m_createErrorLabel->setVisible(true); return;
 }
 m_createErrorLabel->setVisible(false); m_hasCreatedRoom = true; m_createdRoomTitle = enteredName;
+if (m_backBtn) m_backBtn->setVisible(false);
 hideAllViews(); rebuildActiveRoomLobby(); m_roomLobbyContainer->setVisible(true);
 }
 void onCancelRoom(CCObject*) {
 m_hasCreatedRoom = false; m_hasChosenLevel = false; m_createdRoomTitle = "";
 if (m_roomNameInput) m_roomNameInput->setString("");
 if (m_chooseLevelLabel) m_chooseLevelLabel->setString("CHOOSE LEVEL");
+if (m_backBtn) m_backBtn->setVisible(true);
 hideAllViews(); m_lobbyContainer->setVisible(true);
 }
-void onJoinRoom(CCObject*) { hideAllViews(); rebuildActiveRoomLobby(); m_roomLobbyContainer->setVisible(true); }
+void onJoinRoom(CCObject*) {
+if (m_backBtn) m_backBtn->setVisible(false);
+hideAllViews(); rebuildActiveRoomLobby(); m_roomLobbyContainer->setVisible(true);
+}
 void onStartMatch(CCObject*) { auto lvl = GameLevelManager::sharedState()->getMainLevel(m_selectedLevelID, false); CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, PlayLayer::scene(lvl, false))); }
-void onRoomSettings(CCObject*) { hideAllViews(); m_createRoomContainer->setVisible(true); }
+void onRoomSettings(CCObject*) {
+if (m_backBtn) m_backBtn->setVisible(true);
+hideAllViews(); m_createRoomContainer->setVisible(true);
+}
 void onScrollDown(CCObject*) {}
 void onBack(CCObject*) {
+if (m_roomLobbyContainer && m_roomLobbyContainer->isVisible()) return;
 if (m_levelPickerContainer->isVisible()) { hideAllViews(); m_createRoomContainer->setVisible(true); }
 else if (!m_lobbyContainer->isVisible()) { hideAllViews(); m_lobbyContainer->setVisible(true); }
 else { GameManager::sharedState()->fadeInMenuMusic(); CCDirector::sharedDirector()->popSceneWithTransition(0.5f, PopTransition::kPopTransitionFade); }
@@ -257,3 +267,4 @@ auto scene = CCScene::create(); scene->addChild(VersusLayer::create());
 CCDirector::sharedDirector()->pushScene(CCTransitionFade::create(0.5f, scene));
 }
 };
+        auto lLbl = CCLabelBMFont::create(fmt::format("(Level: {})", m_selectedLevelName).c_str(), "chatFont.fnt");
