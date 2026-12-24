@@ -183,3 +183,4 @@ protected:
         m_roomsContainer->addChild(createCleanStripedBG(s), -1);
 
         auto gm = GameManager::sharedState();
+        std::string pName = gm->m_playerName.empty() ? "Player" : gm->m_playerName;
