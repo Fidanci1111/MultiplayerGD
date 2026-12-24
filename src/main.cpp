@@ -182,6 +182,6 @@ protected:
         startBtn->setPosition({s.width - 30.f, s.height * 0.58f}); menu->addChild(startBtn);
 
         auto gearSpr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png"); gearSpr->setScale(0.68f);
-}
-};
+    }
+}:
 // END_OF_FILE
