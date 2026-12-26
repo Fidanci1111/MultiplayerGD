@@ -65,9 +65,10 @@ class $modify(MpPlayLayer, PlayLayer) {
     }
 
     bool init(GJGameLevel* lvl, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(lvl, useReplay, dontCreateObjects)) return false;
-        if (!g_isMultiplayerMatch || !m_objectLayer) return true;
+       bool init(GJGameLevel* lvl, bool dontCreateObjects) {
+    if (!PlayLayer::init(lvl, dontCreateObjects)) return false;
 
+    
         auto gm = GameManager::sharedState();
         auto c1 = gm->colorForIdx(gm->getPlayerColor2());
         auto c2 = gm->colorForIdx(gm->getPlayerColor());
